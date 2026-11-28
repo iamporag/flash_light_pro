@@ -1,11 +1,11 @@
-import 'package:flash_light_pro/features/flashlight/services/background_torch_service.dart';
-import 'package:flash_light_pro/features/settings/data/app_settings.dart';
-import 'package:flash_light_pro/features/shake/domain/shake_sensitivity.dart';
-import 'package:flash_light_pro/features/shake/services/shake_monitor_service.dart';
-import 'package:flash_light_pro/features/lighting/domain/light_mode.dart';
+import 'package:flash_light_pro/data/repository/background_torch_service.dart';
+import 'package:flash_light_pro/data/model/app_settings.dart';
+import 'package:flash_light_pro/data/model/shake_sensitivity.dart';
+import 'package:flash_light_pro/data/repository/shake_monitor_service.dart';
+import 'package:flash_light_pro/data/model/light_mode.dart';
 import 'package:flash_light_pro/flash_light_pro.dart';
-import 'package:flash_light_pro/src/presentation/screens/settings/privacy_policy_page.dart';
-import 'package:flash_light_pro/src/presentation/screens/settings/terms_and_conditions_page.dart';
+import 'package:flash_light_pro/view/screens/settings/privacy_policy_page.dart';
+import 'package:flash_light_pro/view/screens/settings/terms_and_conditions_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 

@@ -1,7 +1,8 @@
 import 'package:flash_light_pro/core/config/admob/admob_config.dart';
 import 'package:flash_light_pro/core/config/admob/admob_ids.dart';
 import 'package:flash_light_pro/core/config/admob/admob_policy.dart';
-import 'package:flash_light_pro/features/monetization/domain/ad_models.dart';
+import 'package:flash_light_pro/data/model/ad_models.dart';
+import 'package:flash_light_pro/helper/ad_helper.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -122,6 +123,60 @@ void main() {
         AdMobIds.testAndroid['banner'],
       );
       expect(config.hasAnyUnitId, isTrue);
+    });
+  });
+
+  group('AdHelper', () {
+    test('resolves the project production ids per Android format', () {
+      const expected = {
+        AdFormat.banner: AdMobIds.banner,
+        AdFormat.native: AdMobIds.native,
+        AdFormat.interstitial: AdMobIds.interstitial,
+        AdFormat.rewarded: AdMobIds.rewarded,
+        AdFormat.appOpen: AdMobIds.appOpen,
+      };
+
+      for (final entry in expected.entries) {
+        expect(
+          AdHelper.unitIdFor(
+            entry.key,
+            platform: TargetPlatform.android,
+            testMode: false,
+          ),
+          entry.value,
+          reason: entry.key.name,
+        );
+      }
+    });
+
+    test('test mode resolves to the sample ids on both platforms', () {
+      expect(
+        AdHelper.unitIdFor(
+          AdFormat.interstitial,
+          platform: TargetPlatform.android,
+          testMode: true,
+        ),
+        AdMobIds.testAndroid['interstitial'],
+      );
+      expect(
+        AdHelper.unitIdFor(
+          AdFormat.interstitial,
+          platform: TargetPlatform.iOS,
+          testMode: true,
+        ),
+        AdMobIds.testIos['interstitial'],
+      );
+    });
+
+    test('a platform without unit ids yields an empty id', () {
+      expect(
+        AdHelper.unitIdFor(
+          AdFormat.banner,
+          platform: TargetPlatform.iOS,
+          testMode: false,
+        ),
+        isEmpty,
+      );
     });
   });
 }

@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flash_light_pro/features/flashlight/services/torch_service.dart';
+import 'package:flash_light_pro/data/repository/torch_service.dart';
 
 class FakeTorchStateSource implements TorchStateSource {
   final StreamController<bool> _controller = StreamController<bool>.broadcast();

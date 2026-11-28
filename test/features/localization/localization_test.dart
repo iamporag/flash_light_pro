@@ -1,8 +1,8 @@
-import 'package:flash_light_pro/features/settings/data/app_settings.dart';
-import 'package:flash_light_pro/features/settings/domain/app_language.dart';
+import 'package:flash_light_pro/data/model/app_settings.dart';
+import 'package:flash_light_pro/data/model/app_language.dart';
 import 'package:flash_light_pro/flash_light_pro.dart';
-import 'package:flash_light_pro/l10n/app_localizations.dart';
-import 'package:flash_light_pro/src/presentation/utils/localization.dart';
+import 'package:flash_light_pro/helper/localization/app_localizations.dart';
+import 'package:flash_light_pro/utils/localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 

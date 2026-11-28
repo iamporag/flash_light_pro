@@ -1,5 +1,5 @@
-import 'package:flash_light_pro/features/updates/data/update_policy_store.dart';
-import 'package:flash_light_pro/features/updates/domain/update_models.dart';
+import 'package:flash_light_pro/data/repository/update_policy_store.dart';
+import 'package:flash_light_pro/data/model/update_models.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 

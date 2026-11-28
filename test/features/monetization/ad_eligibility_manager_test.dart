@@ -1,9 +1,12 @@
-import 'package:flash_light_pro/features/monetization/application/ad_eligibility_manager.dart';
-import 'package:flash_light_pro/features/monetization/application/ad_free_entitlement_service.dart';
-import 'package:flash_light_pro/features/monetization/application/consent_manager.dart';
-import 'package:flash_light_pro/features/monetization/data/consent_gateway.dart';
+import 'package:flash_light_pro/controller/monetization/ad_eligibility_manager.dart';
+import 'package:flash_light_pro/controller/monetization/ad_free_entitlement_service.dart';
+import 'package:flash_light_pro/controller/monetization/consent_manager.dart';
+import 'package:flash_light_pro/data/repository/consent_gateway.dart';
 import 'package:flash_light_pro/core/config/admob/admob_config.dart';
-import 'package:flash_light_pro/features/monetization/domain/ad_models.dart';
+import 'package:flash_light_pro/core/config/admob/admob_ids.dart';
+import 'package:flash_light_pro/core/config/admob/debug_ad_override.dart';
+import 'package:flash_light_pro/data/model/ad_models.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'fakes.dart';
@@ -17,6 +20,7 @@ class _Harness {
     FakeBillingGateway? billing,
     FakeAdFrequencyStore? frequencyStore,
     DateTime Function()? clock,
+    this.forceAdsInDebug = false,
   }) : context = context ?? MutableAdContext(),
        consentGateway = consentGateway ?? FakeConsentGateway(),
        adFreeStore = adFreeStore ?? FakeAdFreeStore(),
@@ -32,6 +36,7 @@ class _Harness {
   final FakeBillingGateway billing;
   final FakeAdFrequencyStore frequencyStore;
   final DateTime Function() clock;
+  final bool forceAdsInDebug;
 
   late final ConsentManager consent;
   late final AdFreeEntitlementService entitlement;
@@ -54,6 +59,7 @@ class _Harness {
       consent: consent,
       frequencyStore: frequencyStore,
       clock: clock,
+      forceAdsInDebug: forceAdsInDebug,
     );
     await eligibility.loadPersistedState();
   }
@@ -125,19 +131,143 @@ void main() {
       );
     });
 
+    test('a release build always respects the owned entitlement', () async {
+      final store = FakeAdFreeStore(owned: true);
+      final harness = _Harness(adFreeStore: store, forceAdsInDebug: false);
+      await harness.setUp();
+
+      expect(harness.entitlement.isAdFree, isTrue);
+      expect(store.owned, isTrue);
+      expect(store.saves, 0);
+      expect(harness.eligibility.debugAdsOverride, isFalse);
+      expect(harness.eligibility.adFreeBlocksAds, isTrue);
+      expect(
+        check(harness.eligibility, AdPlacement.settingsNative).reason,
+        AdBlockReason.adFreeEntitlement,
+      );
+    });
+  });
+
+  group('debug ads override', () {
     test(
-      'the remove ads entitlement blocks ads even when configured',
+      'a debug build can request test ads despite the entitlement',
       () async {
-        final harness = _Harness(adFreeStore: FakeAdFreeStore(owned: true));
+        final store = FakeAdFreeStore(owned: true);
+        final harness = _Harness(adFreeStore: store, forceAdsInDebug: true);
         await harness.setUp();
 
+        // The purchase is still owned; only the ad veto is bypassed.
         expect(harness.entitlement.isAdFree, isTrue);
+        expect(store.owned, isTrue);
+        expect(store.saves, 0);
+        expect(harness.eligibility.debugAdsOverride, isTrue);
+        expect(harness.eligibility.adFreeBlocksAds, isFalse);
         expect(
-          check(harness.eligibility, AdPlacement.settingsNative).reason,
-          AdBlockReason.adFreeEntitlement,
+          harness.config.unitIdFor(
+            AdFormat.banner,
+            platform: TargetPlatform.android,
+          ),
+          AdMobIds.testAndroid['banner'],
+        );
+        expect(
+          check(harness.eligibility, AdPlacement.settingsNative).isAllowed,
+          isTrue,
+        );
+        expect(
+          check(harness.eligibility, AdPlacement.torchBanner).isAllowed,
+          isTrue,
         );
       },
     );
+
+    test('the override never relaxes consent', () async {
+      final harness = _Harness(
+        adFreeStore: FakeAdFreeStore(owned: true),
+        forceAdsInDebug: true,
+        consentGateway: FakeConsentGateway(
+          info: const ConsentInfo(
+            canRequestAds: false,
+            formAvailable: false,
+            privacyOptionsRequired: false,
+          ),
+        ),
+      );
+      await harness.setUp();
+
+      expect(
+        check(harness.eligibility, AdPlacement.settingsNative).reason,
+        AdBlockReason.consentNotObtained,
+      );
+    });
+
+    test('the override keeps app-state and frequency vetoes', () async {
+      final harness = _Harness(
+        adFreeStore: FakeAdFreeStore(owned: true),
+        forceAdsInDebug: true,
+      );
+      await harness.setUp();
+
+      harness.context.lightActive = true;
+      expect(
+        check(harness.eligibility, AdPlacement.settingsNative).reason,
+        AdBlockReason.lightActive,
+      );
+
+      harness.context.lightActive = false;
+      harness.context.purchaseFlowActive = true;
+      expect(
+        check(harness.eligibility, AdPlacement.appOpen, ready: true).reason,
+        AdBlockReason.purchaseFlowActive,
+      );
+
+      harness.context.purchaseFlowActive = false;
+      await harness.eligibility.recordImpression(AdPlacement.appOpen);
+      expect(
+        check(harness.eligibility, AdPlacement.appOpen, ready: true).reason,
+        AdBlockReason.frequencyCooldown,
+      );
+    });
+
+    test('the override emits the explicit marker in diagnostics', () async {
+      final logs = <String>[];
+      final originalDebugPrint = debugPrint;
+      debugPrint = (String? message, {int? wrapWidth}) {
+        if (message != null) logs.add(message);
+      };
+      addTearDown(() => debugPrint = originalDebugPrint);
+
+      final harness = _Harness(
+        adFreeStore: FakeAdFreeStore(owned: true),
+        forceAdsInDebug: true,
+      );
+      await harness.setUp();
+      check(harness.eligibility, AdPlacement.settingsNative);
+
+      expect(debugAdsOverrideLog, 'DEBUG ADS OVERRIDE ACTIVE');
+      expect(
+        logs.where((line) => line.contains('DEBUG ADS OVERRIDE ACTIVE')),
+        isNotEmpty,
+      );
+    });
+
+    test('no build can activate the override without both conditions', () {
+      expect(
+        canActivateDebugAdsOverride(flagEnabled: true, isDebugBuild: false),
+        isFalse,
+      );
+      expect(
+        canActivateDebugAdsOverride(flagEnabled: false, isDebugBuild: true),
+        isFalse,
+      );
+      expect(
+        canActivateDebugAdsOverride(flagEnabled: false, isDebugBuild: false),
+        isFalse,
+      );
+      expect(
+        canActivateDebugAdsOverride(flagEnabled: true, isDebugBuild: true),
+        isTrue,
+      );
+    });
   });
 
   group('app state', () {

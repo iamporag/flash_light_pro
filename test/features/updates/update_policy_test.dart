@@ -1,7 +1,7 @@
-import 'package:flash_light_pro/features/updates/domain/app_version.dart';
-import 'package:flash_light_pro/features/updates/domain/update_config.dart';
-import 'package:flash_light_pro/features/updates/domain/update_models.dart';
-import 'package:flash_light_pro/features/updates/domain/update_policy.dart';
+import 'package:flash_light_pro/data/model/app_version.dart';
+import 'package:flash_light_pro/data/model/update_config.dart';
+import 'package:flash_light_pro/data/model/update_models.dart';
+import 'package:flash_light_pro/data/model/update_policy.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 UpdateInfo available({

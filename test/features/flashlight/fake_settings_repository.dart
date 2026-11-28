@@ -1,5 +1,5 @@
-import 'package:flash_light_pro/features/settings/data/app_settings.dart';
-import 'package:flash_light_pro/features/settings/data/settings_repository.dart';
+import 'package:flash_light_pro/data/model/app_settings.dart';
+import 'package:flash_light_pro/data/repository/settings_repository.dart';
 
 class FakeSettingsRepository implements SettingsRepository {
   FakeSettingsRepository([this.settings = const AppSettings()]);

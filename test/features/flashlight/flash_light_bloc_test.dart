@@ -1,14 +1,14 @@
 import 'dart:async';
 
-import 'package:flash_light_pro/features/flashlight/services/torch_service.dart';
-import 'package:flash_light_pro/features/lighting/domain/light_mode.dart';
-import 'package:flash_light_pro/src/bloc/flash_light/flash_light_bloc.dart';
+import 'package:flash_light_pro/data/repository/torch_service.dart';
+import 'package:flash_light_pro/data/model/light_mode.dart';
+import 'package:flash_light_pro/controller/flash_light_controller.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'fake_torch_service.dart';
 
 Future<void> waitForState(
-  FlashLightBloc bloc,
+  FlashLightController bloc,
   bool Function(FlashLightState state) predicate,
 ) async {
   if (predicate(bloc.state)) return;
@@ -16,7 +16,7 @@ Future<void> waitForState(
 }
 
 Future<void> waitForAvailability(
-  FlashLightBloc bloc,
+  FlashLightController bloc,
   TorchAvailability availability,
 ) {
   return waitForState(bloc, (state) => state.availability == availability);
@@ -29,7 +29,7 @@ void main() {
       () async {
         final service = FakeTorchService()
           ..availabilityGate = Completer<void>();
-        final bloc = FlashLightBloc(torchService: service);
+        final bloc = FlashLightController(torchService: service);
         addTearDown(bloc.close);
 
         expect(bloc.state.isLoading, isTrue);
@@ -49,7 +49,7 @@ void main() {
       'device without a flashlight becomes unavailable without an error',
       () async {
         final service = FakeTorchService()..available = false;
-        final bloc = FlashLightBloc(torchService: service);
+        final bloc = FlashLightController(torchService: service);
         addTearDown(bloc.close);
 
         await waitForAvailability(bloc, TorchAvailability.unavailable);
@@ -68,7 +68,7 @@ void main() {
           ..availabilityError = const TorchFailure(
             TorchFailureKind.availabilityFailed,
           );
-        final bloc = FlashLightBloc(torchService: service);
+        final bloc = FlashLightController(torchService: service);
         addTearDown(bloc.close);
 
         await waitForAvailability(bloc, TorchAvailability.unavailable);
@@ -83,7 +83,7 @@ void main() {
       'does not repeat a successful availability check unnecessarily',
       () async {
         final service = FakeTorchService();
-        final bloc = FlashLightBloc(torchService: service);
+        final bloc = FlashLightController(torchService: service);
         addTearDown(bloc.close);
 
         await waitForAvailability(bloc, TorchAvailability.available);
@@ -98,7 +98,7 @@ void main() {
       final service = FakeTorchService()
         ..available = false
         ..availabilityGate = Completer<void>();
-      final bloc = FlashLightBloc(torchService: service);
+      final bloc = FlashLightController(torchService: service);
       addTearDown(bloc.close);
 
       bloc.add(const TurnOnFlashLight());
@@ -115,7 +115,7 @@ void main() {
   group('activation', () {
     test('successfully enables the torch', () async {
       final service = FakeTorchService();
-      final bloc = FlashLightBloc(torchService: service);
+      final bloc = FlashLightController(torchService: service);
       addTearDown(bloc.close);
 
       await waitForAvailability(bloc, TorchAvailability.available);
@@ -130,7 +130,7 @@ void main() {
     test('camera in use surfaces a cameraInUse error', () async {
       final service = FakeTorchService()
         ..enableError = const TorchFailure(TorchFailureKind.cameraInUse);
-      final bloc = FlashLightBloc(torchService: service);
+      final bloc = FlashLightController(torchService: service);
       addTearDown(bloc.close);
 
       await waitForAvailability(bloc, TorchAvailability.available);
@@ -145,7 +145,7 @@ void main() {
     test('enable failure surfaces a retryable error and stays off', () async {
       final service = FakeTorchService()
         ..enableError = const TorchFailure(TorchFailureKind.enableFailed);
-      final bloc = FlashLightBloc(torchService: service);
+      final bloc = FlashLightController(torchService: service);
       addTearDown(bloc.close);
 
       await waitForAvailability(bloc, TorchAvailability.available);
@@ -160,7 +160,7 @@ void main() {
     test('unexpected activation exception is sanitized', () async {
       final service = FakeTorchService()
         ..enableError = Exception('native boom');
-      final bloc = FlashLightBloc(torchService: service);
+      final bloc = FlashLightController(torchService: service);
       addTearDown(bloc.close);
 
       await waitForAvailability(bloc, TorchAvailability.available);
@@ -173,8 +173,8 @@ void main() {
   });
 
   group('deactivation', () {
-    Future<FlashLightBloc> turnedOnBloc(FakeTorchService service) async {
-      final bloc = FlashLightBloc(torchService: service);
+    Future<FlashLightController> turnedOnBloc(FakeTorchService service) async {
+      final bloc = FlashLightController(torchService: service);
       await waitForAvailability(bloc, TorchAvailability.available);
       bloc.add(const TurnOnFlashLight());
       await waitForState(bloc, (state) => state.isTorchOn);
@@ -294,7 +294,7 @@ void main() {
   group('concurrency', () {
     test('rapid toggle requests never overlap hardware operations', () async {
       final service = FakeTorchService()..enableGate = Completer<void>();
-      final bloc = FlashLightBloc(torchService: service);
+      final bloc = FlashLightController(torchService: service);
       addTearDown(bloc.close);
 
       await waitForAvailability(bloc, TorchAvailability.available);
@@ -316,7 +316,7 @@ void main() {
 
     test('the final accepted operation determines the final state', () async {
       final service = FakeTorchService()..enableGate = Completer<void>();
-      final bloc = FlashLightBloc(torchService: service);
+      final bloc = FlashLightController(torchService: service);
       addTearDown(bloc.close);
 
       await waitForAvailability(bloc, TorchAvailability.available);
@@ -338,7 +338,7 @@ void main() {
   group('lifecycle', () {
     test('backgrounding disables the torch exactly once', () async {
       final service = FakeTorchService();
-      final bloc = FlashLightBloc(torchService: service);
+      final bloc = FlashLightController(torchService: service);
       addTearDown(bloc.close);
 
       await waitForAvailability(bloc, TorchAvailability.available);
@@ -358,7 +358,7 @@ void main() {
       'resume does not enable the torch or recheck when available',
       () async {
         final service = FakeTorchService();
-        final bloc = FlashLightBloc(torchService: service);
+        final bloc = FlashLightController(torchService: service);
         addTearDown(bloc.close);
 
         await waitForAvailability(bloc, TorchAvailability.available);
@@ -375,7 +375,7 @@ void main() {
       'resume rechecks availability when it was unavailable but stays off',
       () async {
         final service = FakeTorchService()..available = false;
-        final bloc = FlashLightBloc(torchService: service);
+        final bloc = FlashLightController(torchService: service);
         addTearDown(bloc.close);
 
         await waitForAvailability(bloc, TorchAvailability.unavailable);
@@ -392,7 +392,7 @@ void main() {
 
     test('cleanup is safe when the torch is already off', () async {
       final service = FakeTorchService();
-      final bloc = FlashLightBloc(torchService: service);
+      final bloc = FlashLightController(torchService: service);
       addTearDown(bloc.close);
 
       await waitForAvailability(bloc, TorchAvailability.available);
@@ -404,7 +404,7 @@ void main() {
 
     test('detached cleanup disables an active torch', () async {
       final service = FakeTorchService();
-      final bloc = FlashLightBloc(torchService: service);
+      final bloc = FlashLightController(torchService: service);
       addTearDown(bloc.close);
 
       await waitForAvailability(bloc, TorchAvailability.available);
@@ -422,7 +422,7 @@ void main() {
     test('clearing an error preserves the torch state', () async {
       final service = FakeTorchService()
         ..enableError = const TorchFailure(TorchFailureKind.cameraInUse);
-      final bloc = FlashLightBloc(torchService: service);
+      final bloc = FlashLightController(torchService: service);
       addTearDown(bloc.close);
 
       await waitForAvailability(bloc, TorchAvailability.available);

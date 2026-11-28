@@ -1,5 +1,5 @@
-import 'package:flash_light_pro/features/monetization/application/ad_free_entitlement_service.dart';
-import 'package:flash_light_pro/features/monetization/domain/monetization_models.dart';
+import 'package:flash_light_pro/controller/monetization/ad_free_entitlement_service.dart';
+import 'package:flash_light_pro/data/model/monetization_models.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'fakes.dart';

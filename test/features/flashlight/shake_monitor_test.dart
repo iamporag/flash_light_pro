@@ -1,7 +1,7 @@
-import 'package:flash_light_pro/features/settings/data/app_settings.dart';
-import 'package:flash_light_pro/features/shake/domain/shake_sensitivity.dart';
-import 'package:flash_light_pro/features/shake/services/shake_monitor_service.dart';
-import 'package:flash_light_pro/src/bloc/flash_light/flash_light_bloc.dart';
+import 'package:flash_light_pro/data/model/app_settings.dart';
+import 'package:flash_light_pro/data/model/shake_sensitivity.dart';
+import 'package:flash_light_pro/data/repository/shake_monitor_service.dart';
+import 'package:flash_light_pro/controller/flash_light_controller.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'fake_device_controls.dart';
@@ -12,7 +12,7 @@ import 'fake_torch_service.dart';
 import 'fake_torch_state_source.dart';
 
 Future<void> waitForState(
-  FlashLightBloc bloc,
+  FlashLightController bloc,
   bool Function(FlashLightState state) predicate,
 ) async {
   if (predicate(bloc.state)) return;
@@ -50,12 +50,12 @@ class MonitorHarness {
   final FakeShakeMonitorService monitor;
   final FakeShakeService shake;
   final FakeTorchStateSource source;
-  late final FlashLightBloc bloc;
+  late final FlashLightController bloc;
 
   FlashLightState get state => bloc.state;
 
   Future<void> start() async {
-    bloc = FlashLightBloc(
+    bloc = FlashLightController(
       torchService: torch,
       deviceControls: controls,
       settingsRepository: settings,

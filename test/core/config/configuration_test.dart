@@ -4,17 +4,17 @@ import 'package:flash_light_pro/core/config/admob/admob_config.dart';
 import 'package:flash_light_pro/core/config/admob/admob_ids.dart';
 import 'package:flash_light_pro/core/config/admob/admob_policy.dart';
 import 'package:flash_light_pro/core/config/app_info.dart';
-import 'package:flash_light_pro/core/config/app_theme_config.dart';
+import 'package:flash_light_pro/theme/app_colors.dart';
+import 'package:flash_light_pro/theme/dark_theme.dart';
 import 'package:flash_light_pro/core/config/feature_config.dart';
 import 'package:flash_light_pro/core/config/purchase_config.dart';
-import 'package:flash_light_pro/features/monetization/application/ad_free_entitlement_service.dart';
-import 'package:flash_light_pro/features/monetization/data/billing_gateway.dart';
-import 'package:flash_light_pro/features/monetization/data/entitlement_store.dart';
-import 'package:flash_light_pro/features/monetization/domain/ad_models.dart';
-import 'package:flash_light_pro/features/monetization/domain/monetization_models.dart';
-import 'package:flash_light_pro/features/settings/data/app_settings.dart';
-import 'package:flash_light_pro/l10n/app_localizations_bn.dart';
-import 'package:flash_light_pro/l10n/app_localizations_en.dart';
+import 'package:flash_light_pro/controller/monetization/ad_free_entitlement_service.dart';
+import 'package:flash_light_pro/data/repository/billing_gateway.dart';
+import 'package:flash_light_pro/data/repository/entitlement_store.dart';
+import 'package:flash_light_pro/data/model/ad_models.dart';
+import 'package:flash_light_pro/data/model/monetization_models.dart';
+import 'package:flash_light_pro/data/model/app_settings.dart';
+import 'package:flash_light_pro/helper/localization/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -25,7 +25,7 @@ final List<File> _libSources = Directory('lib')
     .toList(growable: false);
 
 bool _isGenerated(String path) =>
-    path.endsWith('.g.dart') || path.contains('lib/l10n/app_localizations');
+    path.endsWith('.g.dart');
 
 void main() {
   group('AdMob centralization', () {
@@ -162,7 +162,7 @@ void main() {
       ]);
       expect(
         File(
-          'lib/features/monetization/application/ad_free_entitlement_service.dart',
+          'lib/controller/monetization/ad_free_entitlement_service.dart',
         ).readAsStringSync(),
         contains('PurchaseConfig.removeAdsProductId'),
       );
@@ -238,7 +238,7 @@ void main() {
     });
 
     test('buildAppTheme reflects the centralized colors', () {
-      final theme = buildAppTheme();
+      final theme = buildDarkTheme();
       expect(theme.scaffoldBackgroundColor, AppColors.background);
       expect(theme.colorScheme.primary, AppColors.accent);
       expect(theme.colorScheme.secondary, AppColors.accentAlt);
@@ -283,7 +283,7 @@ void main() {
     });
 
     test('no ARB file hardcodes the application version', () {
-      for (final path in ['lib/l10n/app_en.arb', 'lib/l10n/app_bn.arb']) {
+      for (final path in ['assets/language/en.json', 'assets/language/bn.json']) {
         expect(File(path).readAsStringSync(), isNot(contains('version 0.1')));
         expect(File(path).readAsStringSync(), isNot(contains('সংস্করণ 0.1')));
       }

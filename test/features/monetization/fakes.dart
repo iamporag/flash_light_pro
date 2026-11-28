@@ -1,18 +1,18 @@
 import 'dart:async';
 
-import 'package:flash_light_pro/features/monetization/application/ad_free_entitlement_service.dart';
-import 'package:flash_light_pro/features/monetization/application/ad_mob_service.dart';
-import 'package:flash_light_pro/features/monetization/application/monetization_controller.dart';
-import 'package:flash_light_pro/features/monetization/data/ad_frequency_store.dart';
-import 'package:flash_light_pro/features/monetization/data/billing_gateway.dart';
-import 'package:flash_light_pro/features/monetization/data/consent_gateway.dart';
-import 'package:flash_light_pro/features/monetization/data/entitlement_store.dart';
-import 'package:flash_light_pro/features/monetization/data/fullscreen_ad_presenter.dart';
-import 'package:flash_light_pro/features/monetization/data/rewarded_ad_presenter.dart';
+import 'package:flash_light_pro/controller/monetization/ad_free_entitlement_service.dart';
+import 'package:flash_light_pro/data/api/ad_mob_service.dart';
+import 'package:flash_light_pro/controller/monetization_controller.dart';
+import 'package:flash_light_pro/data/repository/ad_frequency_store.dart';
+import 'package:flash_light_pro/data/repository/billing_gateway.dart';
+import 'package:flash_light_pro/data/repository/consent_gateway.dart';
+import 'package:flash_light_pro/data/repository/entitlement_store.dart';
+import 'package:flash_light_pro/data/repository/fullscreen_ad_presenter.dart';
+import 'package:flash_light_pro/data/repository/rewarded_ad_presenter.dart';
 import 'package:flash_light_pro/core/config/admob/admob_config.dart';
-import 'package:flash_light_pro/features/monetization/domain/ad_frequency_policy.dart';
-import 'package:flash_light_pro/features/monetization/domain/ad_models.dart';
-import 'package:flash_light_pro/features/monetization/domain/monetization_models.dart';
+import 'package:flash_light_pro/data/model/ad_frequency_policy.dart';
+import 'package:flash_light_pro/data/model/ad_models.dart';
+import 'package:flash_light_pro/data/model/monetization_models.dart';
 
 const RemoveAdsProduct testRemoveAdsProduct = RemoveAdsProduct(
   id: AdFreeEntitlementService.productId,
@@ -378,6 +378,7 @@ MonetizationController buildTestController({
   FakeAdFrequencyStore? frequencyStore,
   AdRuntimeFlags? runtimeFlags,
   DateTime Function()? clock,
+  bool forceAdsInDebug = false,
 }) {
   return MonetizationController(
     config: config ?? AdConfig.test(),
@@ -391,5 +392,6 @@ MonetizationController buildTestController({
     frequencyStore: frequencyStore ?? FakeAdFrequencyStore(),
     runtimeFlags: runtimeFlags ?? AdRuntimeFlags(),
     clock: clock,
+    forceAdsInDebug: forceAdsInDebug,
   );
 }

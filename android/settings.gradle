@@ -18,10 +18,10 @@ pluginManagement {
 
 plugins {
     id "dev.flutter.flutter-plugin-loader" version "1.0.0"
-    id "com.android.application" version "9.0.1" apply false
-    // AGP 9's built-in Kotlin ships KGP 2.2.10, below Flutter's 2.2.20
-    // minimum. Declaring KGP without applying it puts a newer KGP on the
-    // plugin classpath that built-in Kotlin then uses.
+    id "com.android.application" version "9.3.1" apply false
+    // AGP's built-in Kotlin can lag Flutter's minimum KGP. Declaring KGP
+    // without applying it puts a newer KGP on the plugin classpath that
+    // built-in Kotlin then uses.
     id "org.jetbrains.kotlin.android" version "2.3.20" apply false
 }
 

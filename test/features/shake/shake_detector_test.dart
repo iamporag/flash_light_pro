@@ -1,5 +1,5 @@
-import 'package:flash_light_pro/features/shake/domain/shake_detector.dart';
-import 'package:flash_light_pro/features/shake/domain/shake_sensitivity.dart';
+import 'package:flash_light_pro/data/model/shake_detector.dart';
+import 'package:flash_light_pro/data/model/shake_sensitivity.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 const double _gravity = 9.80665;

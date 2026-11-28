@@ -1,9 +1,9 @@
-import 'package:flash_light_pro/features/lighting/domain/lighting_defaults.dart';
-import 'package:flash_light_pro/features/morse/domain/morse_codec.dart';
-import 'package:flash_light_pro/features/morse/domain/morse_pattern.dart';
-import 'package:flash_light_pro/features/sequences/domain/light_step.dart';
-import 'package:flash_light_pro/features/sos/domain/sos_pattern.dart';
-import 'package:flash_light_pro/features/strobe/domain/strobe_pattern.dart';
+import 'package:flash_light_pro/data/model/lighting_defaults.dart';
+import 'package:flash_light_pro/data/model/morse_codec.dart';
+import 'package:flash_light_pro/data/model/morse_pattern.dart';
+import 'package:flash_light_pro/data/model/light_step.dart';
+import 'package:flash_light_pro/data/model/sos_pattern.dart';
+import 'package:flash_light_pro/data/model/strobe_pattern.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

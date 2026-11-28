@@ -1,7 +1,7 @@
 import 'dart:async';
 
-import 'package:flash_light_pro/features/shake/domain/shake_sensitivity.dart';
-import 'package:flash_light_pro/features/shake/services/shake_monitor_service.dart';
+import 'package:flash_light_pro/data/model/shake_sensitivity.dart';
+import 'package:flash_light_pro/data/repository/shake_monitor_service.dart';
 
 class FakeShakeMonitorService implements ShakeMonitorService {
   FakeShakeMonitorService({

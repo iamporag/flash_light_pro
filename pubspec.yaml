@@ -11,8 +11,7 @@ dependencies:
   flutter:
     sdk: flutter
   flutter_svg: ^2.0.10+1
-  bloc: ^8.1.4
-  flutter_bloc: ^8.1.6
+  get: ^4.7.3
   equatable: ^2.0.5
   shared_preferences: ^2.5.6
   sensors_plus: ^7.1.1
@@ -33,10 +32,10 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
-  generate: true
 
   assets:
     - assets/icons/
     - assets/images/
+    - assets/language/
 
 

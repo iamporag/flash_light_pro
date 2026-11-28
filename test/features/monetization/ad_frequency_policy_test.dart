@@ -1,5 +1,5 @@
-import 'package:flash_light_pro/features/monetization/domain/ad_frequency_policy.dart';
-import 'package:flash_light_pro/features/monetization/domain/ad_models.dart';
+import 'package:flash_light_pro/data/model/ad_frequency_policy.dart';
+import 'package:flash_light_pro/data/model/ad_models.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 const AdFrequencyPolicy policy = AdFrequencyPolicy(

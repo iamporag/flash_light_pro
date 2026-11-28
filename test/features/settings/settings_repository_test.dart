@@ -1,9 +1,9 @@
-import 'package:flash_light_pro/features/lighting/domain/light_mode.dart';
-import 'package:flash_light_pro/features/lighting/domain/lighting_defaults.dart';
-import 'package:flash_light_pro/features/settings/data/app_settings.dart';
-import 'package:flash_light_pro/features/settings/data/settings_repository.dart';
-import 'package:flash_light_pro/features/settings/domain/app_language.dart';
-import 'package:flash_light_pro/features/shake/domain/shake_sensitivity.dart';
+import 'package:flash_light_pro/data/model/light_mode.dart';
+import 'package:flash_light_pro/data/model/lighting_defaults.dart';
+import 'package:flash_light_pro/data/model/app_settings.dart';
+import 'package:flash_light_pro/data/repository/settings_repository.dart';
+import 'package:flash_light_pro/data/model/app_language.dart';
+import 'package:flash_light_pro/data/model/shake_sensitivity.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 

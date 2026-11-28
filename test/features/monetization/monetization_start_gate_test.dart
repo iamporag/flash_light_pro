@@ -1,4 +1,4 @@
-import 'package:flash_light_pro/features/monetization/application/monetization_start_gate.dart';
+import 'package:flash_light_pro/utils/monetization_start_gate.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

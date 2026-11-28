@@ -1,4 +1,4 @@
-import 'package:flash_light_pro/features/updates/domain/update_config.dart';
+import 'package:flash_light_pro/data/model/update_config.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

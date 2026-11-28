@@ -1,15 +1,15 @@
 import 'dart:async';
 
-import 'package:flash_light_pro/features/settings/data/app_settings.dart';
-import 'package:flash_light_pro/features/settings/domain/app_language.dart';
-import 'package:flash_light_pro/features/updates/application/update_cubit.dart';
-import 'package:flash_light_pro/features/updates/domain/app_version.dart';
-import 'package:flash_light_pro/features/updates/domain/update_config.dart';
-import 'package:flash_light_pro/features/updates/domain/update_models.dart';
+import 'package:flash_light_pro/data/model/app_settings.dart';
+import 'package:flash_light_pro/data/model/app_language.dart';
+import 'package:flash_light_pro/controller/update_controller.dart';
+import 'package:flash_light_pro/data/model/app_version.dart';
+import 'package:flash_light_pro/data/model/update_config.dart';
+import 'package:flash_light_pro/data/model/update_models.dart';
 import 'package:flash_light_pro/flash_light_pro.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:get/get.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../flashlight/fake_device_controls.dart';
@@ -50,13 +50,11 @@ void main() {
   late FakeStoreLauncher launcher;
   late FakeSettingsRepository settings;
 
-  UpdateCubit cubitOf(WidgetTester tester) {
-    return BlocProvider.of<UpdateCubit>(
-      tester.element(find.byKey(const Key('power-button'))),
-    );
+  UpdateController cubitOf(WidgetTester tester) {
+    return Get.find<UpdateController>();
   }
 
-  Future<UpdateCubit> pumpApp(
+  Future<UpdateController> pumpApp(
     WidgetTester tester, {
     UpdateConfig? config,
     AppSettings appSettings = const AppSettings(),
@@ -78,7 +76,7 @@ void main() {
     return cubitOf(tester);
   }
 
-  Future<void> forceCheck(WidgetTester tester, UpdateCubit cubit) async {
+  Future<void> forceCheck(WidgetTester tester, UpdateController cubit) async {
     await cubit.checkForUpdate(force: true);
     await tester.pumpAndSettle();
   }

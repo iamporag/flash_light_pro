@@ -1,37 +1,15 @@
 import 'package:flutter/foundation.dart';
 
-import '../../../features/monetization/domain/ad_models.dart';
-import 'admob_ids.dart';
-import 'admob_policy.dart';
-
-const String _androidBannerId = String.fromEnvironment(
-  'ADMOB_ANDROID_BANNER_ID',
-);
-const String _androidNativeId = String.fromEnvironment(
-  'ADMOB_ANDROID_NATIVE_ID',
-);
-const String _androidInterstitialId = String.fromEnvironment(
-  'ADMOB_ANDROID_INTERSTITIAL_ID',
-);
-const String _androidRewardedId = String.fromEnvironment(
-  'ADMOB_ANDROID_REWARDED_ID',
-);
-const String _androidAppOpenId = String.fromEnvironment(
-  'ADMOB_ANDROID_APP_OPEN_ID',
-);
-const String _iosBannerId = String.fromEnvironment('ADMOB_IOS_BANNER_ID');
-const String _iosNativeId = String.fromEnvironment('ADMOB_IOS_NATIVE_ID');
-const String _iosInterstitialId = String.fromEnvironment(
-  'ADMOB_IOS_INTERSTITIAL_ID',
-);
-const String _iosRewardedId = String.fromEnvironment('ADMOB_IOS_REWARDED_ID');
-const String _iosAppOpenId = String.fromEnvironment('ADMOB_IOS_APP_OPEN_ID');
+import 'package:flash_light_pro/core/config/admob/admob_ids.dart';
+import 'package:flash_light_pro/core/config/admob/admob_policy.dart';
+import 'package:flash_light_pro/data/model/ad_models.dart';
+import 'package:flash_light_pro/helper/ad_helper.dart';
 
 /// Central configuration for every ad format, placement limit, and test mode.
 ///
-/// Production unit IDs come from [AdMobIds]. A `--dart-define` override can
-/// replace any single format, which keeps the ability to test against a
-/// different AdMob account without editing code.
+/// Unit IDs are resolved by [AdHelper] for each platform. A `--dart-define`
+/// override can replace any single format, which keeps the ability to test
+/// against a different AdMob account without editing code.
 class AdConfig {
   const AdConfig({
     required this.testMode,
@@ -57,46 +35,23 @@ class AdConfig {
   }
 
   /// Debug and profile builds use Google's sample IDs. Release builds use the
-  /// production IDs from [AdMobIds] unless `--dart-define` supplies different
-  /// ones.
+  /// production IDs for each platform unless `--dart-define` supplies others.
   factory AdConfig.fromEnvironment({
     AdMobPolicy policy = AdMobPolicy.production,
   }) {
-    const forceTest = bool.fromEnvironment('ADMOB_TEST_MODE');
-    const deviceIds = String.fromEnvironment('ADMOB_TEST_DEVICE_IDS');
-    final useTestIds = kDebugMode || (forceTest && !kReleaseMode);
+    final testDeviceIds = AdHelper.testDeviceIds;
 
-    if (useTestIds) {
-      return AdConfig.test(testDeviceIds: _splitIds(deviceIds))
-          .copyWithPolicy(policy);
+    if (AdHelper.isTestMode) {
+      return AdConfig.test(
+        testDeviceIds: testDeviceIds,
+      ).copyWithPolicy(policy);
     }
 
     return AdConfig(
       testMode: false,
-      androidUnitIds: _merge(
-        const {
-          AdFormat.banner: _androidBannerId,
-          AdFormat.native: _androidNativeId,
-          AdFormat.interstitial: _androidInterstitialId,
-          AdFormat.rewarded: _androidRewardedId,
-          AdFormat.appOpen: _androidAppOpenId,
-        },
-        const {
-          AdFormat.banner: AdMobIds.banner,
-          AdFormat.native: AdMobIds.native,
-          AdFormat.interstitial: AdMobIds.interstitial,
-          AdFormat.rewarded: AdMobIds.rewarded,
-          AdFormat.appOpen: AdMobIds.appOpen,
-        },
-      ),
-      iosUnitIds: const {
-        AdFormat.banner: _iosBannerId,
-        AdFormat.native: _iosNativeId,
-        AdFormat.interstitial: _iosInterstitialId,
-        AdFormat.rewarded: _iosRewardedId,
-        AdFormat.appOpen: _iosAppOpenId,
-      },
-      testDeviceIds: _splitIds(deviceIds),
+      androidUnitIds: AdHelper.unitIdsFor(TargetPlatform.android),
+      iosUnitIds: AdHelper.unitIdsFor(TargetPlatform.iOS),
+      testDeviceIds: testDeviceIds,
       policy: policy,
     );
   }
@@ -155,26 +110,5 @@ class AdConfig {
           ((androidUnitIds[format] ?? '').isNotEmpty ||
               (iosUnitIds[format] ?? '').isNotEmpty);
     });
-  }
-
-  static List<String> _splitIds(String raw) {
-    return raw
-        .split(',')
-        .map((id) => id.trim())
-        .where((id) => id.isNotEmpty)
-        .toList(growable: false);
-  }
-
-  /// `--dart-define` overrides win per format; otherwise the default is used.
-  static Map<AdFormat, String> _merge(
-    Map<AdFormat, String> overrides,
-    Map<AdFormat, String> defaults,
-  ) {
-    return {
-      for (final entry in defaults.entries)
-        entry.key: (overrides[entry.key] ?? '').isEmpty
-            ? entry.value
-            : overrides[entry.key]!,
-    };
   }
 }

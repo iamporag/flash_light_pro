@@ -1,8 +1,8 @@
 import 'dart:async';
 
-import 'package:flash_light_pro/features/flashlight/services/torch_service.dart';
-import 'package:flash_light_pro/features/sequences/domain/light_step.dart';
-import 'package:flash_light_pro/features/sequences/services/sequence_player.dart';
+import 'package:flash_light_pro/data/repository/torch_service.dart';
+import 'package:flash_light_pro/data/model/light_step.dart';
+import 'package:flash_light_pro/data/repository/sequence_player.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../flashlight/fake_torch_service.dart';

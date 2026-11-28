@@ -1,29 +1,25 @@
-import 'package:flash_light_pro/features/device/services/device_controls.dart';
-import 'package:flash_light_pro/features/device/services/native_controls.dart';
-import 'package:flash_light_pro/features/flashlight/services/background_torch_service.dart';
-import 'package:flash_light_pro/features/flashlight/services/torch_service.dart';
+import 'package:flash_light_pro/data/repository/device_controls.dart';
+import 'package:flash_light_pro/data/repository/native_controls.dart';
+import 'package:flash_light_pro/data/repository/background_torch_service.dart';
+import 'package:flash_light_pro/data/repository/torch_service.dart';
 import 'package:flash_light_pro/core/config/admob/admob_config.dart';
-import 'package:flash_light_pro/features/monetization/presentation/monetization_host.dart';
-import 'package:flash_light_pro/features/sequences/services/sequence_player.dart';
-import 'package:flash_light_pro/features/settings/data/settings_repository.dart';
-import 'package:flash_light_pro/core/config/app_info.dart';
-import 'package:flash_light_pro/features/shake/services/shake_monitor_service.dart';
-import 'package:flash_light_pro/features/shake/services/shake_service.dart';
-import 'package:flash_light_pro/features/updates/application/update_cubit.dart';
-import 'package:flash_light_pro/features/updates/data/store_launcher.dart';
-import 'package:flash_light_pro/features/updates/data/update_gateway.dart';
-import 'package:flash_light_pro/features/updates/data/update_policy_store.dart';
-import 'package:flash_light_pro/features/updates/domain/app_version.dart';
-import 'package:flash_light_pro/features/updates/domain/update_config.dart';
-import 'package:flash_light_pro/features/updates/presentation/update_gate.dart';
-import 'package:flash_light_pro/l10n/app_localizations.dart';
-import 'package:flash_light_pro/src/bloc/flash_light/flash_light_bloc.dart';
-import 'package:flash_light_pro/src/presentation/screens/home/home_screen.dart';
-import 'package:flash_light_pro/core/config/app_theme_config.dart';
+import 'package:flash_light_pro/data/repository/sequence_player.dart';
+import 'package:flash_light_pro/data/repository/settings_repository.dart';
+import 'package:flash_light_pro/data/repository/shake_monitor_service.dart';
+import 'package:flash_light_pro/data/repository/shake_service.dart';
+import 'package:flash_light_pro/data/api/store_launcher.dart';
+import 'package:flash_light_pro/data/api/update_gateway.dart';
+import 'package:flash_light_pro/data/repository/update_policy_store.dart';
+import 'package:flash_light_pro/data/model/app_version.dart';
+import 'package:flash_light_pro/data/model/update_config.dart';
+import 'package:flash_light_pro/helper/get_di.dart';
+import 'package:flash_light_pro/controller/localization_controller.dart';
+import 'package:flash_light_pro/helper/route_helper.dart';
+import 'package:flash_light_pro/view/base/app_root.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:get/get.dart';
 
-class FlashLightPro extends StatelessWidget {
+class FlashLightPro extends StatefulWidget {
   const FlashLightPro({
     super.key,
     this.torchService,
@@ -66,68 +62,44 @@ class FlashLightPro extends StatelessWidget {
   final AdConfig? monetization;
 
   @override
+  State<FlashLightPro> createState() => _FlashLightProState();
+}
+
+class _FlashLightProState extends State<FlashLightPro> {
+  @override
+  void initState() {
+    super.initState();
+    RouteHelper.updateConfig = widget.updateConfig;
+    GetDi.register(
+      torchService: widget.torchService,
+      torchStateSource: widget.torchStateSource,
+      backgroundTorchService: widget.backgroundTorchService,
+      shakeService: widget.shakeService,
+      shakeMonitorService: widget.shakeMonitorService,
+      nativeControlsSource: widget.nativeControlsSource,
+      deviceControls: widget.deviceControls,
+      settingsRepository: widget.settingsRepository,
+      sequencePlayer: widget.sequencePlayer,
+      updateGateway: widget.updateGateway,
+      updatePolicyStore: widget.updatePolicyStore,
+      storeLauncher: widget.storeLauncher,
+      updateConfig: widget.updateConfig,
+      updateCurrentVersion: widget.updateCurrentVersion,
+      updateClock: widget.updateClock,
+    );
+  }
+
+  @override
+  void dispose() {
+    GetDi.clear();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return MultiBlocProvider(
-      providers: [
-        BlocProvider(
-          create: (context) => FlashLightBloc(
-            torchService: torchService ?? const MethodChannelTorchService(),
-            torchStateSource:
-                torchStateSource ?? EventChannelTorchStateSource(),
-            backgroundTorchService: backgroundTorchService,
-            shakeService: shakeService ?? SensorShakeService(),
-            shakeMonitorService: shakeMonitorService,
-            nativeControlsSource:
-                nativeControlsSource ?? MethodChannelNativeControls(),
-            deviceControls:
-                deviceControls ?? const MethodChannelDeviceControls(),
-            settingsRepository:
-                settingsRepository ??
-                const SharedPreferencesSettingsRepository(),
-            sequencePlayer: sequencePlayer,
-          ),
-        ),
-        BlocProvider(
-          create: (context) => UpdateCubit(
-            gateway: updateGateway ?? const PlayUpdateGateway(),
-            store:
-                updatePolicyStore ?? const SharedPreferencesUpdatePolicyStore(),
-            storeLauncher: storeLauncher ?? const UrlStoreLauncher(),
-            config: updateConfig,
-            currentVersion:
-                updateCurrentVersion ??
-                AppVersion.tryParse(AppInfo.fullVersion) ??
-                const AppVersion(0, 0, 0),
-            clock: updateClock,
-          ),
-        ),
-      ],
-      child: MonetizationHost(
-        config: monetization,
-        child: BlocBuilder<FlashLightBloc, FlashLightState>(
-          buildWhen: (previous, current) =>
-              previous.appLanguage != current.appLanguage ||
-              previous.reduceAnimations != current.reduceAnimations,
-          builder: (context, state) => MaterialApp(
-            onGenerateTitle: (context) => AppLocalizations.of(context).appName,
-            debugShowCheckedModeBanner: false,
-            theme: buildAppTheme(),
-            locale: Locale(state.appLanguage.languageCode),
-            supportedLocales: AppLocalizations.supportedLocales,
-            localizationsDelegates: AppLocalizations.localizationsDelegates,
-            builder: (context, child) {
-              final media = MediaQuery.of(context);
-              return MediaQuery(
-                data: state.reduceAnimations
-                    ? media.copyWith(disableAnimations: true)
-                    : media,
-                child: child ?? const SizedBox.shrink(),
-              );
-            },
-            home: UpdateGate(config: updateConfig, child: const HomeScreen()),
-          ),
-        ),
-      ),
+    return AppRoot(
+      languages: Get.find<LocalizationController>().languages,
+      monetization: widget.monetization,
     );
   }
 }

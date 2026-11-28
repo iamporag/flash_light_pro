@@ -1,9 +1,9 @@
 import 'dart:async';
 
-import 'package:flash_light_pro/features/updates/data/store_launcher.dart';
-import 'package:flash_light_pro/features/updates/data/update_gateway.dart';
-import 'package:flash_light_pro/features/updates/data/update_policy_store.dart';
-import 'package:flash_light_pro/features/updates/domain/update_models.dart';
+import 'package:flash_light_pro/data/api/store_launcher.dart';
+import 'package:flash_light_pro/data/api/update_gateway.dart';
+import 'package:flash_light_pro/data/repository/update_policy_store.dart';
+import 'package:flash_light_pro/data/model/update_models.dart';
 
 class FakeUpdateGateway implements UpdateGateway {
   FakeUpdateGateway({this.isSupported = true, UpdateInfo? info})

@@ -1,9 +1,9 @@
 import 'dart:async';
 
-import 'package:flash_light_pro/features/updates/application/update_cubit.dart';
-import 'package:flash_light_pro/features/updates/domain/app_version.dart';
-import 'package:flash_light_pro/features/updates/domain/update_config.dart';
-import 'package:flash_light_pro/features/updates/domain/update_models.dart';
+import 'package:flash_light_pro/controller/update_controller.dart';
+import 'package:flash_light_pro/data/model/app_version.dart';
+import 'package:flash_light_pro/data/model/update_config.dart';
+import 'package:flash_light_pro/data/model/update_models.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -29,13 +29,13 @@ void main() {
   late FakeUpdatePolicyStore store;
   late FakeStoreLauncher launcher;
   late DateTime now;
-  late UpdateCubit cubit;
+  late UpdateController cubit;
 
-  UpdateCubit createCubit({
+  UpdateController createCubit({
     UpdateConfig config = const UpdateConfig(),
     AppVersion currentVersion = const AppVersion(1, 2, 3, build: 10),
   }) {
-    return UpdateCubit(
+    return UpdateController(
       gateway: gateway,
       store: store,
       storeLauncher: launcher,

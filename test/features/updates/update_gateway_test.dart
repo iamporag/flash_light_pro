@@ -1,4 +1,4 @@
-import 'package:flash_light_pro/features/updates/data/update_gateway.dart';
+import 'package:flash_light_pro/data/api/update_gateway.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 

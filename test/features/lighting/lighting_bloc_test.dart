@@ -1,9 +1,9 @@
 import 'package:fake_async/fake_async.dart';
-import 'package:flash_light_pro/features/flashlight/services/torch_service.dart';
-import 'package:flash_light_pro/features/lighting/domain/light_mode.dart';
-import 'package:flash_light_pro/features/lighting/domain/lighting_defaults.dart';
-import 'package:flash_light_pro/features/settings/data/app_settings.dart';
-import 'package:flash_light_pro/src/bloc/flash_light/flash_light_bloc.dart';
+import 'package:flash_light_pro/data/repository/torch_service.dart';
+import 'package:flash_light_pro/data/model/light_mode.dart';
+import 'package:flash_light_pro/data/model/lighting_defaults.dart';
+import 'package:flash_light_pro/data/model/app_settings.dart';
+import 'package:flash_light_pro/controller/flash_light_controller.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../flashlight/fake_device_controls.dart';
@@ -18,7 +18,7 @@ class _Harness {
   }) : service = service ?? FakeTorchService(),
        controls = controls ?? FakeDeviceControls(),
        settings = settings ?? FakeSettingsRepository() {
-    bloc = FlashLightBloc(
+    bloc = FlashLightController(
       torchService: this.service,
       deviceControls: this.controls,
       settingsRepository: this.settings,
@@ -28,7 +28,7 @@ class _Harness {
   final FakeTorchService service;
   final FakeDeviceControls controls;
   final FakeSettingsRepository settings;
-  late final FlashLightBloc bloc;
+  late final FlashLightController bloc;
 }
 
 void main() {

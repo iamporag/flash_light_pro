@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:ui' show Tristate;
 
-import 'package:flash_light_pro/features/flashlight/services/torch_service.dart';
+import 'package:flash_light_pro/data/repository/torch_service.dart';
 import 'package:flash_light_pro/flash_light_pro.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';

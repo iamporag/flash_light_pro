@@ -1,6 +1,6 @@
-import 'package:flash_light_pro/features/battery/services/battery_optimization_service.dart';
-import 'package:flash_light_pro/l10n/app_localizations.dart';
-import 'package:flash_light_pro/src/presentation/screens/settings/battery_optimization_section.dart';
+import 'package:flash_light_pro/data/repository/battery_optimization_service.dart';
+import 'package:flash_light_pro/helper/localization/app_localizations.dart';
+import 'package:flash_light_pro/view/screens/settings/battery_optimization_section.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 

@@ -1,10 +1,10 @@
-import 'package:flash_light_pro/features/monetization/application/ad_eligibility_manager.dart';
-import 'package:flash_light_pro/features/monetization/application/ad_free_entitlement_service.dart';
-import 'package:flash_light_pro/features/monetization/application/consent_manager.dart';
-import 'package:flash_light_pro/features/monetization/application/rewarded_ad_service.dart';
-import 'package:flash_light_pro/features/monetization/data/rewarded_ad_presenter.dart';
+import 'package:flash_light_pro/controller/monetization/ad_eligibility_manager.dart';
+import 'package:flash_light_pro/controller/monetization/ad_free_entitlement_service.dart';
+import 'package:flash_light_pro/controller/monetization/consent_manager.dart';
+import 'package:flash_light_pro/controller/monetization/rewarded_ad_service.dart';
+import 'package:flash_light_pro/data/repository/rewarded_ad_presenter.dart';
 import 'package:flash_light_pro/core/config/admob/admob_config.dart';
-import 'package:flash_light_pro/features/monetization/domain/ad_models.dart';
+import 'package:flash_light_pro/data/model/ad_models.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'fakes.dart';

@@ -324,6 +324,7 @@ void main() {
     final pubspec = read('pubspec.yaml');
     final adConfig = read('lib/core/config/admob/admob_config.dart');
     final adMobIds = read('lib/core/config/admob/admob_ids.dart');
+    final adHelper = read('lib/helper/ad_helper.dart');
 
     test('monetization uses the official SDKs and no extra network stack', () {
       expect(pubspec, contains('sensors_plus:'));
@@ -352,14 +353,38 @@ void main() {
         }
         expect(adMobIds, contains('ca-app-pub-3940256099942544'));
         expect(adMobIds, isNot(contains('~2052695027')));
-        expect(adConfig, contains('String.fromEnvironment'));
-        expect(adConfig, contains("'ADMOB_ANDROID_BANNER_ID'"));
-        expect(adConfig, contains('kDebugMode'));
-        expect(adConfig, contains('kReleaseMode'));
+        // The platform switch and build-time overrides live in AdHelper, the
+        // single entry point screens and controllers resolve IDs through.
+        expect(adHelper, contains('String.fromEnvironment'));
+        expect(adHelper, contains("'ADMOB_ANDROID_BANNER_ID'"));
+        expect(adHelper, contains('kDebugMode'));
+        expect(adHelper, contains('kReleaseMode'));
+        expect(adHelper, contains('Platform.isAndroid'));
+        expect(adHelper, contains('Platform.isIOS'));
+        expect(adHelper, isNot(contains('ca-app-pub-8125551545712066')));
+        expect(adHelper, isNot(contains('ca-app-pub-3940256099942544')));
+        expect(adConfig, contains('AdHelper'));
         expect(adConfig, isNot(contains('ca-app-pub-8125551545712066')));
         expect(adConfig, isNot(contains('ca-app-pub-3940256099942544')));
       },
     );
+
+    test('the forced-ads override can never activate outside debug builds', () {
+      final override = read('lib/core/config/admob/debug_ad_override.dart');
+      final eligibility = read(
+        'lib/controller/monetization/ad_eligibility_manager.dart',
+      );
+      final controller = read('lib/controller/monetization_controller.dart');
+
+      expect(override, contains("'DEBUG_FORCE_ADS'"));
+      expect(override, contains('kDebugMode'));
+      expect(override, contains('DEBUG ADS OVERRIDE ACTIVE'));
+      expect(eligibility, contains('debugForceAdsEnabled'));
+      expect(eligibility, contains('debugAdsOverride'));
+      expect(eligibility, contains('kDebugMode'));
+      expect(eligibility, contains('debugAdsOverrideLog'));
+      expect(controller, contains('debugAdsOverrideLog'));
+    });
 
     test('Play updates use the store API rather than an app network stack', () {
       expect(pubspec, contains('in_app_update:'));
@@ -369,7 +394,7 @@ void main() {
     test('the Play Store URL matches the installed application id', () {
       final buildGradle = read('android/app/build.gradle');
       final appInfo = read('lib/core/config/app_info.dart');
-      final config = read('lib/features/updates/domain/update_config.dart');
+      final config = read('lib/data/model/update_config.dart');
 
       final applicationId = RegExp(r'applicationId\s*=\s*"([^"]+)"')
           .firstMatch(buildGradle)

@@ -1,4 +1,4 @@
-import 'package:flash_light_pro/features/device/services/device_controls.dart';
+import 'package:flash_light_pro/data/repository/device_controls.dart';
 
 class FakeDeviceControls implements DeviceControls {
   bool levelSupported = false;

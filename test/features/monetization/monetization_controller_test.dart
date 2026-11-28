@@ -1,7 +1,9 @@
-import 'package:flash_light_pro/features/monetization/data/consent_gateway.dart';
+import 'package:flash_light_pro/controller/monetization_controller.dart';
+import 'package:flash_light_pro/data/repository/consent_gateway.dart';
 import 'package:flash_light_pro/core/config/admob/admob_config.dart';
-import 'package:flash_light_pro/features/monetization/domain/ad_models.dart';
-import 'package:flash_light_pro/features/monetization/domain/monetization_models.dart';
+import 'package:flash_light_pro/core/config/admob/admob_ids.dart';
+import 'package:flash_light_pro/data/model/ad_models.dart';
+import 'package:flash_light_pro/data/model/monetization_models.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'fakes.dart';
@@ -229,6 +231,89 @@ void main() {
 
       controller.dispose();
     });
+  });
+
+  group('debug ads override', () {
+    test(
+      'a debug build serves test ads despite the owned entitlement',
+      () async {
+        final presenter = FakeFullScreenPresenter();
+        final store = FakeAdFreeStore(owned: true);
+        final controller = buildTestController(
+          adFreeStore: store,
+          forceAdsInDebug: true,
+          fullscreenPresenter: presenter,
+        );
+
+        await controller.startAds();
+        await pumpEventQueue();
+
+        // Ownership is unchanged; the override only removes the ad veto.
+        expect(controller.isAdFree, isTrue);
+        expect(store.owned, isTrue);
+        expect(store.saves, 0);
+        expect(controller.debugAdsOverrideActive, isTrue);
+        expect(controller.adsStatus, AdsStatus.available);
+        expect(controller.bannerUnitId, AdMobIds.testAndroid['banner']);
+        expect(
+          controller.isPlacementAllowed(AdPlacement.settingsNative),
+          isTrue,
+        );
+        expect(presenter.appOpenLoadCalls, 1);
+
+        controller.dispose();
+      },
+    );
+
+    test(
+      'the override keeps the action threshold and interstitial flow',
+      () async {
+        final controller = buildTestController(
+          adFreeStore: FakeAdFreeStore(owned: true),
+          forceAdsInDebug: true,
+        );
+        await controller.startAds();
+        await pumpEventQueue();
+
+        for (var i = 0; i < 3; i++) {
+          await controller.registerEligibleAction(AdActionId.values[i]);
+        }
+
+        expect(controller.pendingInterstitial, isTrue);
+        expect(
+          await controller.maybeShowInterstitial(
+            AdPlacement.interstitialAction,
+          ),
+          isTrue,
+        );
+
+        controller.dispose();
+      },
+    );
+
+    test(
+      'a release build keeps every placement disabled for an owner',
+      () async {
+        final controller = buildTestController(
+          adFreeStore: FakeAdFreeStore(owned: true),
+        );
+        await controller.startAds();
+        await pumpEventQueue();
+
+        expect(controller.debugAdsOverrideActive, isFalse);
+        expect(controller.adsStatus, AdsStatus.disabled);
+        expect(
+          controller.isPlacementAllowed(AdPlacement.settingsNative),
+          isFalse,
+        );
+        expect(
+          await controller.registerEligibleAction(AdActionId.openSettings),
+          isFalse,
+        );
+
+        controller.dispose();
+      },
+    );
   });
 
   group('remove ads', () {
