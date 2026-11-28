@@ -14,11 +14,15 @@ import android.hardware.Sensor
 import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
 import android.hardware.SensorManager
+import android.hardware.display.DisplayManager
 import android.os.Build
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
 import android.os.SystemClock
+import android.view.Display
+import android.view.Surface
+import java.util.Locale
 import java.util.concurrent.CopyOnWriteArraySet
 
 /**
@@ -37,18 +41,35 @@ class TorchForegroundService : Service(),
     private val mainHandler = Handler(Looper.getMainLooper())
     private lateinit var controller: TorchController
     private lateinit var sensorManager: SensorManager
+    private lateinit var displayManager: DisplayManager
     private var accelerometer: Sensor? = null
-    private val detector = ShakeDetector()
+    private var gyroscope: Sensor? = null
+    private val detector = IntentionalShakeDetector()
     private var listening = false
+    private var lastSensitivity = -1
+    private var rawSampleCounter = 0
     private var foregroundStarted = false
     private var startFailed = false
     private var notificationError: String? = null
+
+    private val displayListener = object : DisplayManager.DisplayListener {
+        override fun onDisplayAdded(displayId: Int) = Unit
+
+        override fun onDisplayRemoved(displayId: Int) = Unit
+
+        override fun onDisplayChanged(displayId: Int) {
+            if (displayId == Display.DEFAULT_DISPLAY) applyScreenRotation()
+        }
+    }
 
     override fun onCreate() {
         super.onCreate()
         controller = TorchManager.get(this)
         sensorManager = getSystemService(SensorManager::class.java)
+        displayManager = getSystemService(DisplayManager::class.java)
         accelerometer = sensorManager.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)
+        gyroscope = sensorManager.getDefaultSensor(Sensor.TYPE_GYROSCOPE)
+        ShakeDiagnostics.configure(this, TorchPreferences.shakeDebugEnabled(this))
 
         try {
             createNotificationChannel()
@@ -153,31 +174,127 @@ class TorchForegroundService : Service(),
     }
 
     override fun onSensorChanged(event: SensorEvent) {
-        if (event.sensor.type != Sensor.TYPE_ACCELEROMETER) return
+        val type = event.sensor.type
+        if (type != Sensor.TYPE_ACCELEROMETER && type != Sensor.TYPE_GYROSCOPE) return
+        if (!listening) return
         if (!TorchPreferences.shakeEnabled(this)) return
         if (TorchPatternPlayer.isActive()) return
         if (TorchPreferences.shakeBlocked(this)) return
 
-        // A volatile in-memory read, so a sensitivity change applies without
-        // re-registering the sensor on every settings edit.
-        detector.threshold = ShakeDetector.thresholdForSensitivity(
-            TorchPreferences.shakeSensitivity(this),
-        )
+        val nowMs = eventTimeMs(event)
+        if (type == Sensor.TYPE_GYROSCOPE) {
+            detector.addGyroscope(
+                event.values[0],
+                event.values[1],
+                event.values[2],
+                nowMs,
+            )
+            ShakeDiagnostics.gyroscopeAvailable = detector.gyroscopeAvailable
+            logRaw(String.format(Locale.US, "gyro %.2f %.2f %.2f",
+                event.values[0], event.values[1], event.values[2]))
+            return
+        }
 
-        val values = event.values
-        val detected = detector.addSample(
-            values[0],
-            values[1],
-            values[2],
-            SystemClock.elapsedRealtime(),
+        // A sensitivity change applies without re-registering the sensor.
+        val sensitivity = TorchPreferences.shakeSensitivity(this)
+        if (sensitivity != lastSensitivity) {
+            lastSensitivity = sensitivity
+            detector.updateThresholds(ShakeThresholds.forSensitivity(sensitivity))
+            ShakeDiagnostics.d { "thresholds sensitivity=$sensitivity" }
+        }
+
+        val previousState = detector.state
+        val previousRejectionAt = detector.lastRejectionAtMs
+        val detected = detector.addAccelerometer(
+            event.values[0],
+            event.values[1],
+            event.values[2],
+            nowMs,
+        )
+        publishDiagnostics(nowMs)
+        logTransition(previousState, previousRejectionAt)
+        logRaw(
+            String.format(
+                Locale.US,
+                "accel %.2f %.2f %.2f h=%.2f off=%.2f rot=%.2f",
+                event.values[0],
+                event.values[1],
+                event.values[2],
+                detector.lastHorizontal,
+                detector.lastOffAxis,
+                detector.lastRotation,
+            ),
         )
         if (!detected) return
 
+        ShakeDiagnostics.d { "valid gesture detected count=${detector.detectionCount}" }
+
         val snapshot = controller.snapshot()
-        if (!snapshot.available) return
+        if (!snapshot.available) {
+            ShakeDiagnostics.lastToggleResult = "unavailable"
+            ShakeDiagnostics.d { "toggle skipped: torch unavailable" }
+            return
+        }
 
         // The observer refreshes this notification, the tile, and the widget.
-        controller.toggle()
+        val result = controller.toggle()
+        val turnedOn = result.snapshot.isOn
+        ShakeDiagnostics.lastToggleResult = when {
+            result.success && turnedOn -> "on"
+            result.success -> "off"
+            else -> result.error?.name?.lowercase() ?: "failed"
+        }
+        ShakeDiagnostics.d {
+            "toggle result=${ShakeDiagnostics.lastToggleResult} on=$turnedOn"
+        }
+        if (result.success) {
+            ShakeHaptics.play(this, turnedOn)
+        }
+    }
+
+    private fun eventTimeMs(event: SensorEvent): Long {
+        return if (event.timestamp > 0L) {
+            event.timestamp / 1_000_000L
+        } else {
+            SystemClock.elapsedRealtime()
+        }
+    }
+
+    private fun publishDiagnostics(nowMs: Long) {
+        ShakeDiagnostics.state = detector.state.wireName
+        ShakeDiagnostics.lastRejection = detector.lastRejection?.wireName
+        ShakeDiagnostics.lastRejectionAtMs = detector.lastRejectionAtMs
+        ShakeDiagnostics.detectionCount = detector.detectionCount
+        ShakeDiagnostics.lastDetectionAtMs = detector.lastDetectionAtMs
+        ShakeDiagnostics.cooldownRemainingMs = detector.cooldownRemainingMs(nowMs)
+        ShakeDiagnostics.gyroscopeAvailable = detector.gyroscopeAvailable
+    }
+
+    private fun logTransition(
+        previousState: IntentionalShakeDetector.State,
+        previousRejectionAt: Long,
+    ) {
+        if (previousState != detector.state) {
+            ShakeDiagnostics.d {
+                "state ${previousState.wireName} -> ${detector.state.wireName}"
+            }
+        }
+        if (detector.lastRejection != null &&
+            detector.lastRejectionAtMs != previousRejectionAt
+        ) {
+            ShakeDiagnostics.d {
+                "rejected reason=${detector.lastRejection?.wireName} " +
+                    "h=${detector.lastHorizontal} off=${detector.lastOffAxis} " +
+                    "rot=${detector.lastRotation}"
+            }
+        }
+    }
+
+    private fun logRaw(line: String) {
+        if (!ShakeDiagnostics.debugEnabled) return
+        rawSampleCounter++
+        if (rawSampleCounter % RAW_LOG_EVERY != 0) return
+        ShakeDiagnostics.d { line }
     }
 
     override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit
@@ -237,6 +354,7 @@ class TorchForegroundService : Service(),
     }
 
     private fun syncSensor() {
+        ShakeDiagnostics.configure(this, TorchPreferences.shakeDebugEnabled(this))
         if (TorchPreferences.shakeEnabled(this)) {
             registerSensor()
         } else {
@@ -246,8 +364,8 @@ class TorchForegroundService : Service(),
 
     private fun registerSensor() {
         if (listening) return
-        val sensor = accelerometer
-        if (sensor == null) {
+        val accel = accelerometer
+        if (accel == null) {
             ShakeMonitorStatus.update(
                 ShakeMonitorStatus.State.FAILED,
                 "sensor_unavailable",
@@ -255,31 +373,81 @@ class TorchForegroundService : Service(),
             return
         }
 
-        listening = sensorManager.registerListener(
-            this,
-            sensor,
-            SensorManager.SENSOR_DELAY_UI,
-        )
-        if (!listening) {
-            ShakeMonitorStatus.update(
-                ShakeMonitorStatus.State.FAILED,
-                "sensor_unavailable",
-            )
-            return
-        }
-
+        ShakeDiagnostics.configure(this, TorchPreferences.shakeDebugEnabled(this))
+        applyScreenRotation()
+        lastSensitivity = TorchPreferences.shakeSensitivity(this)
+        detector.updateThresholds(ShakeThresholds.forSensitivity(lastSensitivity))
         detector.reset()
+
+        val accelRegistered = sensorManager.registerListener(
+            this,
+            accel,
+            SAMPLING_PERIOD_US,
+        )
+        if (!accelRegistered) {
+            ShakeMonitorStatus.update(
+                ShakeMonitorStatus.State.FAILED,
+                "sensor_unavailable",
+            )
+            return
+        }
+
+        val gyro = gyroscope
+        val gyroRegistered = gyro != null &&
+            sensorManager.registerListener(this, gyro, SAMPLING_PERIOD_US)
+        displayManager.registerDisplayListener(displayListener, mainHandler)
+        listening = true
+
+        ShakeDiagnostics.listening = true
+        ShakeDiagnostics.accelerometerRegistered = true
+        ShakeDiagnostics.gyroscopeRegistered = gyroRegistered
         ShakeMonitorStatus.update(ShakeMonitorStatus.State.RUNNING)
+        ShakeDiagnostics.d {
+            "sensors registered accel=true gyro=$gyroRegistered " +
+                "rateUs=$SAMPLING_PERIOD_US rotation=${ShakeDiagnostics.screenRotation}"
+        }
         refreshNotification()
     }
 
     private fun unregisterSensor() {
         if (listening) {
             sensorManager.unregisterListener(this)
+            displayManager.unregisterDisplayListener(displayListener)
             listening = false
             detector.reset()
+            ShakeDiagnostics.d { "sensors unregistered" }
         }
+        ShakeDiagnostics.listening = false
+        ShakeDiagnostics.accelerometerRegistered = false
+        ShakeDiagnostics.gyroscopeRegistered = false
+        ShakeDiagnostics.gyroscopeAvailable = false
         ShakeMonitorStatus.update(ShakeMonitorStatus.State.STOPPED)
+    }
+
+    private fun applyScreenRotation() {
+        val rotation = try {
+            displayManager.getDisplay(Display.DEFAULT_DISPLAY)?.rotation
+                ?: Surface.ROTATION_0
+        } catch (_: Exception) {
+            Surface.ROTATION_0
+        }
+        ShakeDiagnostics.screenRotation = rotation
+        when (rotation) {
+            Surface.ROTATION_90 -> detector.setScreenAxes(
+                useDeviceY = true,
+                sign = -1f,
+            )
+            Surface.ROTATION_180 -> detector.setScreenAxes(
+                useDeviceY = false,
+                sign = -1f,
+            )
+            Surface.ROTATION_270 -> detector.setScreenAxes(
+                useDeviceY = true,
+                sign = 1f,
+            )
+            else -> detector.setScreenAxes(useDeviceY = false, sign = 1f)
+        }
+        ShakeDiagnostics.d { "screen rotation=$rotation" }
     }
 
     private fun startInForeground() {
@@ -404,6 +572,11 @@ class TorchForegroundService : Service(),
         private const val REQUEST_STOP = 6
 
         private const val EXTRA_ENABLED = "enabled"
+
+        // 50 Hz is SENSOR_DELAY_GAME. Enough resolution to see a 100-400 ms
+        // gesture without the battery cost of a faster stream.
+        private const val SAMPLING_PERIOD_US = 20_000
+        private const val RAW_LOG_EVERY = 4
 
         const val ACTION_START =
             "com.claudysoft.flashlightpro.action.START_TORCH_SERVICE"

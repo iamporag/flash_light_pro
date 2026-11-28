@@ -20,6 +20,9 @@
     <!-- Android 13+ shows the foreground service notification, including the
          Turn OFF action, only when notifications are allowed. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- A completed shake gesture confirms the torch change with a short
+         vibration. Rejected and incomplete gestures never vibrate. -->
+    <uses-permission android:name="android.permission.VIBRATE" />
     <!-- The Settings section can ask the user, through the system dialog, to
          exempt the app from battery optimization so the flashlight and shake
          listener are not paused in the background. The app never changes this

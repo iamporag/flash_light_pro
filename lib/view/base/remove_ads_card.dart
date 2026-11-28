@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import 'package:flash_light_pro/helper/localization/app_localizations.dart';
 import 'package:flash_light_pro/utils/localization.dart';
+import 'package:flash_light_pro/utils/ad_diagnostics.dart';
 import 'package:flash_light_pro/controller/monetization_controller.dart';
 import 'package:flash_light_pro/data/model/monetization_models.dart';
 import 'package:flash_light_pro/view/base/monetization_scope.dart';
@@ -77,7 +78,24 @@ class _RemoveAdsCardState extends State<RemoveAdsCard> {
   @override
   Widget build(BuildContext context) {
     final controller = MonetizationScope.maybeOf(context);
-    if (controller == null || !controller.shouldOfferRemoveAds) {
+    if (controller == null) {
+      AdDiagnostics.purchaseCard(
+        offered: false,
+        owned: false,
+        phase: 'noController',
+        hasProduct: false,
+        price: null,
+      );
+      return const SizedBox.shrink();
+    }
+    AdDiagnostics.purchaseCard(
+      offered: controller.shouldOfferRemoveAds,
+      owned: controller.isAdFree,
+      phase: controller.removeAdsPhase.name,
+      hasProduct: controller.removeAdsPrice != null,
+      price: controller.removeAdsPrice,
+    );
+    if (!controller.shouldOfferRemoveAds) {
       return const SizedBox.shrink();
     }
 

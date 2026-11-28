@@ -66,31 +66,46 @@ before publishing. Record device model, OS version, and pass/fail notes.
 - [ ] Enable Shake to toggle while the app is open: the existing single
       background notification shows the Shake switch as ON, the settings status
       line says background monitoring is on, and no second notification appears.
-- [ ] Shake once while the app is open: the torch toggles once, the app UI, tile,
-      widget, and notification all agree.
+- [ ] Perform one firm left-to-right shake while the app is open: the torch
+      toggles once, the app UI, tile, widget, and notification all agree, and one
+      short haptic plays on ON.
+- [ ] Perform the same firm left-to-right shake again to turn it off: the torch
+      stops and a quick double haptic plays on OFF.
+- [ ] Shake right-to-left first, then left-to-right: nothing toggles from the
+      right-to-left leg; only the completed left-to-right gesture counts.
 - [ ] Leave the phone on a table and walk nearby: the torch does not toggle.
-- [ ] Enable Shake to toggle, shake once: the torch toggles once, not repeatedly.
-- [ ] Press Home, then shake: the torch toggles without reopening the app.
-- [ ] Open another app, then shake: the torch toggles and the notification offers
-      Turn OFF when the torch is on.
-- [ ] Lock the screen, then shake: record actual behavior. Android may defer
-      non-wake-up sensor events while the screen is off.
-- [ ] Remove the app from recents, then shake: the service keeps running and the
-      torch toggles.
+- [ ] Pick the phone up from a table and place it back down: no toggle.
+- [ ] Shake the phone vertically up and down: no toggle.
+- [ ] Do a weak or casual shake, and a random back-and-forth: no toggle and no
+      haptic.
+- [ ] While a phone call or media vibration buzzes the device: no toggle.
+- [ ] Shake one time only, then stop: the torch toggles once, not repeatedly.
+- [ ] Press Home, then perform the deliberate shake: the torch toggles without
+      reopening the app.
+- [ ] Open another app, then perform the deliberate shake: the torch toggles and
+      the notification offers Turn OFF when the torch is on.
+- [ ] Rotate to landscape, then perform the on-screen left-to-right gesture: it
+      toggles; a portrait-axis shake in landscape does not.
+- [ ] Lock the screen, then perform the deliberate shake: record actual behavior.
+      Android may defer non-wake-up sensor events while the screen is off.
+- [ ] Remove the app from recents, then perform the deliberate shake: the service
+      keeps running and the torch toggles.
 - [ ] Shake the torch ON while backgrounded, reopen the app: the UI shows the
       torch on without toggling it again.
 - [ ] Shake the torch OFF while backgrounded, reopen the app: the UI shows it off.
-- [ ] Toggle from the tile, then shake: exactly one toggle per gesture.
+- [ ] Toggle from the tile, then perform the deliberate shake: exactly one toggle
+      per gesture.
 - [ ] Disable Shake to toggle: the monitoring notification disappears, the sensor
       stops, and an active torch stays on.
 - [ ] Deny notification permission on Android 13+ and enable Shake: monitoring
-      starts, the status line explains the hidden notification, and shakes still
-      toggle the torch.
-- [ ] Rapidly shake 10 times: cooldown limits it to one toggle per deliberate
-      shake and the final state is coherent.
+      starts, the status line explains the hidden notification, and a deliberate
+      shake still toggles the torch.
+- [ ] Perform the deliberate shake 10 times in a row: the cooldown allows one
+      toggle per gesture and the final state is coherent.
 - [ ] Run SOS/strobe/Morse or Screen Light while shake is enabled: a shake does
       not interrupt the active mode.
-- [ ] Low/Medium/High sensitivity behave differently with the same shake.
+- [ ] Low/Medium/High sensitivity behave differently with the same shake; every
+      false-positive scenario above still does not toggle at High.
 - [ ] Force-stop the app: monitoring stops and does not restart until the app is
       opened again. Note that the app does not claim force-stop survival.
 - [ ] Reboot the device: monitoring does not auto-start (no boot receiver), and

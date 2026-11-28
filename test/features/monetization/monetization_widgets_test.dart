@@ -291,6 +291,40 @@ void main() {
       );
     });
 
+    testWidgets('a refunded cached entitlement returns to the purchase card', (
+      tester,
+    ) async {
+      final controller = buildTestController(
+        adFreeStore: FakeAdFreeStore(owned: true),
+      );
+      await controller.initialize();
+      addTearDown(controller.dispose);
+
+      await tester.pumpWidget(
+        scopedScrollable(controller, const RemoveAdsCard()),
+      );
+      expect(
+        find.byKey(const Key('settings-remove-ads-owned')),
+        findsOneWidget,
+      );
+
+      // The silent store reconcile finds no owned purchase, so the stale
+      // cache is revoked once the grace window closes.
+      await tester.pump(const Duration(seconds: 3));
+      await tester.pump();
+
+      expect(find.byKey(const Key('settings-remove-ads-owned')), findsNothing);
+      expect(
+        find.byKey(const Key('settings-remove-ads-buy')),
+        findsOneWidget,
+      );
+      final price = tester.widget<Text>(
+        find.byKey(const Key('settings-remove-ads-price')),
+      );
+      expect(price.data, r'US$4.99');
+      expect(tester.takeException(), isNull);
+    });
+
     testWidgets('an unavailable store offers retry and honest copy', (
       tester,
     ) async {

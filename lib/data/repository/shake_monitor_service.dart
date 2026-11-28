@@ -45,12 +45,13 @@ abstract interface class ShakeMonitorService {
 
   Future<bool> requestNotificationPermission();
 
-  /// Mirrors the user's choice, sensitivity, and busy state for the native
-  /// listener, which runs without a Flutter engine.
+  /// Mirrors the user's choice, sensitivity, busy state, and haptics for the
+  /// native listener, which runs without a Flutter engine.
   Future<void> setPreference({
     required bool enabled,
     required ShakeSensitivity sensitivity,
     required bool blocked,
+    bool hapticsEnabled = true,
   });
 
   Stream<ShakeMonitorStatus> get statusChanges;
@@ -162,6 +163,7 @@ class MethodChannelShakeMonitorService implements ShakeMonitorService {
     required bool enabled,
     required ShakeSensitivity sensitivity,
     required bool blocked,
+    bool hapticsEnabled = true,
   }) async {
     try {
       await _channel
@@ -169,6 +171,7 @@ class MethodChannelShakeMonitorService implements ShakeMonitorService {
             'enabled': enabled,
             'sensitivity': sensitivity.index,
             'blocked': blocked,
+            'haptics': hapticsEnabled,
           })
           .timeout(_timeout);
     } catch (_) {
@@ -212,6 +215,7 @@ class UnsupportedShakeMonitorService implements ShakeMonitorService {
     required bool enabled,
     required ShakeSensitivity sensitivity,
     required bool blocked,
+    bool hapticsEnabled = true,
   }) async {}
 
   @override

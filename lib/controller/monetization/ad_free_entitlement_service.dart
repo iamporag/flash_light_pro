@@ -39,11 +39,19 @@ class AdFreeEntitlementService extends ChangeNotifier {
   bool _disposed = false;
 
   bool _isAdFree = false;
+  AdFreeSource _source = AdFreeSource.none;
   RemoveAdsPhase _phase = RemoveAdsPhase.loading;
   RemoveAdsNotice _notice = RemoveAdsNotice.none;
   RemoveAdsProduct? _product;
 
+  /// Ownership proved by a store event this session. A reconcile never
+  /// revokes an entitlement the store itself delivered while the app ran.
+  bool _liveConfirmed = false;
+  bool _reconcileOwnedSeen = false;
+  bool _reconcileErrored = false;
+
   bool get isAdFree => _isAdFree;
+  AdFreeSource get source => _source;
   RemoveAdsPhase get phase => _phase;
   RemoveAdsNotice get notice => _notice;
   RemoveAdsProduct? get product => _product;
@@ -72,7 +80,8 @@ class AdFreeEntitlementService extends ChangeNotifier {
       _isAdFree = false;
     }
     if (_disposed) return;
-    AdDiagnostics.log('entitlement cache loaded', 'adFree=$_isAdFree');
+    _source = _isAdFree ? AdFreeSource.cache : AdFreeSource.none;
+    AdDiagnostics.log('entitlement cache loaded', _debugDescribe());
     _subscription ??= gateway.purchases.listen(
       _handlePurchase,
       onError: _handleStreamError,
@@ -154,6 +163,7 @@ class AdFreeEntitlementService extends ChangeNotifier {
         'price=${product.price} ${product.currencyCode}',
       );
     }
+    AdDiagnostics.log('product refresh decision', _debugDescribe());
     _notify();
   }
 
@@ -209,10 +219,20 @@ class AdFreeEntitlementService extends ChangeNotifier {
 
     _notice = RemoveAdsNotice.none;
     _phase = RemoveAdsPhase.restoring;
-    AdDiagnostics.log('restore requested');
+    AdDiagnostics.log('restore requested', _debugDescribe());
     _notify();
 
-    _restoreTimer?.cancel();
+    final reachable = await _storeReachable();
+    if (_disposed) return;
+    if (!reachable) {
+      _phase = RemoveAdsPhase.unavailable;
+      _notice = RemoveAdsNotice.storeUnavailable;
+      AdDiagnostics.log('restore blocked', 'storeUnreachable');
+      _notify();
+      return;
+    }
+
+    _beginReconcile();
     try {
       await gateway.restore();
     } catch (error) {
@@ -223,26 +243,101 @@ class AdFreeEntitlementService extends ChangeNotifier {
       _notify();
       return;
     }
+    if (_disposed) return;
 
     // The store reports restored purchases through the purchase stream. Give
     // it a moment before concluding that the account owns nothing.
+    _armReconcileWindow(silent: false);
+  }
+
+  /// Store-authoritative reconciliation. It trusts the store's owned set over
+  /// the local cache so a refunded purchase stops being honoured, but only
+  /// revokes after proving the store is reachable and answered.
+  Future<void> _silentRestore() async {
+    final reachable = await _storeReachable();
+    if (_disposed || !reachable) {
+      AdDiagnostics.log('silent reconcile skipped', 'storeUnreachable');
+      return;
+    }
+
+    _beginReconcile();
+    try {
+      await gateway.restore();
+    } catch (error) {
+      AdDiagnostics.log('silent reconcile restore failed', error);
+      return;
+    }
+    if (_disposed) return;
+
+    // Only a cached entitlement can be stale. Without one there is nothing to
+    // revoke, and a real owned purchase still arrives through the stream.
+    if (!_isAdFree) {
+      AdDiagnostics.log('silent reconcile done', 'not owned');
+      return;
+    }
+    _armReconcileWindow(silent: true);
+  }
+
+  void _beginReconcile() {
+    _reconcileOwnedSeen = false;
+    _reconcileErrored = false;
+  }
+
+  void _armReconcileWindow({required bool silent}) {
+    _restoreTimer?.cancel();
     _restoreTimer = Timer(restoreGrace, () {
-      if (_disposed || _phase != RemoveAdsPhase.restoring) return;
-      _phase = _isAdFree ? RemoveAdsPhase.purchased : RemoveAdsPhase.ready;
-      if (!_isAdFree) {
-        _notice = RemoveAdsNotice.noPurchaseFound;
-        AdDiagnostics.log('restore found no purchase');
-      }
-      _notify();
+      if (_disposed) return;
+      if (!silent && _phase != RemoveAdsPhase.restoring) return;
+      _finishReconcile(silent: silent);
     });
   }
 
-  Future<void> _silentRestore() async {
-    try {
-      await gateway.restore();
-    } catch (_) {
-      // Silent reconciliation must never surface UI or disturb the app.
+  /// Requires the store to answer both the availability check and a product
+  /// query before an empty owned set is trusted. A failure keeps the cached
+  /// entitlement instead of revoking on uncertainty.
+  Future<bool> _storeReachable() async {
+    if (!gateway.isSupported) return false;
+    final available = await gateway.isAvailable();
+    if (_disposed || !available) return false;
+    if (_product != null) return true;
+    final product = await gateway.queryProduct(productId);
+    if (_disposed) return false;
+    if (product != null) _product = product;
+    return product != null;
+  }
+
+  void _finishReconcile({required bool silent}) {
+    _restoreTimer = null;
+    final storeGranted = _reconcileOwnedSeen || _liveConfirmed;
+
+    if (_isAdFree && !storeGranted && !_reconcileErrored) {
+      _isAdFree = false;
+      _source = AdFreeSource.none;
+      unawaited(store.saveOwned(false));
+      _phase = RemoveAdsPhase.ready;
+      _notice = silent ? RemoveAdsNotice.none : RemoveAdsNotice.noPurchaseFound;
+      AdDiagnostics.log('entitlement revoked', 'store reports no purchase');
+      AdDiagnostics.log('reconcile decision', _debugDescribe());
+      _notify();
+      return;
     }
+
+    if (_isAdFree) {
+      _phase = RemoveAdsPhase.purchased;
+      _notice = RemoveAdsNotice.none;
+    } else {
+      _phase = RemoveAdsPhase.ready;
+      _notice = silent
+          ? RemoveAdsNotice.none
+          : (_reconcileErrored
+                ? RemoveAdsNotice.restoreFailed
+                : RemoveAdsNotice.noPurchaseFound);
+      if (!silent && !_reconcileErrored) {
+        AdDiagnostics.log('restore found no purchase');
+      }
+    }
+    AdDiagnostics.log('reconcile decision', _debugDescribe());
+    _notify();
   }
 
   void _handlePurchase(BillingPurchase purchase) {
@@ -278,6 +373,11 @@ class AdFreeEntitlementService extends ChangeNotifier {
       case BillingPurchaseStatus.purchased:
       case BillingPurchaseStatus.restored:
         _cancelPurchaseTimer();
+        _liveConfirmed = true;
+        _reconcileOwnedSeen = true;
+        _source = purchase.status == BillingPurchaseStatus.restored
+            ? AdFreeSource.restored
+            : AdFreeSource.verifiedPurchase;
         if (!_isAdFree) {
           _isAdFree = true;
           unawaited(store.saveOwned(true));
@@ -330,6 +430,7 @@ class AdFreeEntitlementService extends ChangeNotifier {
   void _handleStreamError(Object error) {
     AdDiagnostics.log('purchase stream error', error);
     if (_disposed) return;
+    _reconcileErrored = true;
     _cancelPurchaseTimer();
     if (_phase == RemoveAdsPhase.purchasing) {
       _phase = RemoveAdsPhase.failed;
@@ -342,6 +443,16 @@ class AdFreeEntitlementService extends ChangeNotifier {
     }
     _notify();
   }
+
+  String _debugDescribe() =>
+      'adFree=$_isAdFree, source=${_source.name}, phase=${_phase.name}, '
+      'notice=${_notice.name}, storeSupported=$isStoreSupported, '
+      'product=${_product?.id ?? 'none'}, hasProduct=${_product != null}, '
+      'price=${_product?.price ?? 'none'}, '
+      'queryError=${gateway.lastQueryError ?? 'none'}, '
+      'canPurchase=$canPurchase, liveConfirmed=$_liveConfirmed, '
+      'reconcileOwned=$_reconcileOwnedSeen, '
+      'reconcileError=$_reconcileErrored';
 
   void _notify() {
     if (!_disposed) notifyListeners();

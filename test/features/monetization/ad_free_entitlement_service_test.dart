@@ -74,6 +74,19 @@ void main() {
     expect(fixture.store.saves, 1);
   });
 
+  test('a store-confirmed purchase records the verified source', () async {
+    final fixture = _Fixture();
+    await fixture.load();
+    await fixture.service.purchase();
+
+    fixture.gateway.emit(status: BillingPurchaseStatus.purchased);
+    await pumpEventQueue();
+
+    expect(fixture.service.isAdFree, isTrue);
+    expect(fixture.service.source, AdFreeSource.verifiedPurchase);
+    expect(fixture.service.phase, RemoveAdsPhase.purchased);
+  });
+
   test(
     'duplicate purchase events neither double-save nor skip completion',
     () async {
@@ -203,6 +216,90 @@ void main() {
     expect(fixture.service.phase, RemoveAdsPhase.purchased);
   });
 
+  test('a restored purchase records the restored source', () async {
+    final fixture = _Fixture();
+    await fixture.load();
+
+    final restore = fixture.service.restore();
+    fixture.gateway.emit(status: BillingPurchaseStatus.restored);
+    await restore;
+    await pumpEventQueue();
+
+    expect(fixture.service.isAdFree, isTrue);
+    expect(fixture.service.source, AdFreeSource.restored);
+    expect(fixture.store.owned, isTrue);
+    expect(fixture.service.phase, RemoveAdsPhase.purchased);
+  });
+
+  test('a refunded cached entitlement is revoked once the store reports '
+      'no purchase', () async {
+    final fixture = _Fixture(owned: true);
+    await fixture.load(reconcileSilently: true);
+    await pumpEventQueue();
+
+    expect(fixture.service.isAdFree, isFalse);
+    expect(fixture.service.source, AdFreeSource.none);
+    expect(fixture.store.owned, isFalse);
+    expect(fixture.store.saves, 1);
+    expect(fixture.service.phase, RemoveAdsPhase.ready);
+    expect(fixture.service.notice, RemoveAdsNotice.none);
+    expect(fixture.service.localizedPrice, r'US$4.99');
+    expect(fixture.service.canPurchase, isTrue);
+  });
+
+  test('an unpurchased account stays buyable after a store reconcile', () async {
+    final fixture = _Fixture();
+    await fixture.load(reconcileSilently: true);
+    await pumpEventQueue();
+
+    expect(fixture.service.isAdFree, isFalse);
+    expect(fixture.service.source, AdFreeSource.none);
+    expect(fixture.service.phase, RemoveAdsPhase.ready);
+    expect(fixture.service.canPurchase, isTrue);
+    expect(fixture.store.saves, 0);
+  });
+
+  test('a reconcile never revokes ownership the store just confirmed', () async {
+    final fixture = _Fixture(owned: true);
+    await fixture.load();
+
+    await fixture.service.restore();
+    fixture.gateway.emit(status: BillingPurchaseStatus.restored);
+    await pumpEventQueue();
+
+    expect(fixture.service.isAdFree, isTrue);
+    expect(fixture.service.source, AdFreeSource.restored);
+    expect(fixture.store.owned, isTrue);
+    expect(fixture.store.saves, 0);
+  });
+
+  test('a failed product query never revokes a cached entitlement', () async {
+    final billing = FakeBillingGateway(product: null)
+      ..queryError = 'store_connection_failed';
+    final fixture = _Fixture(owned: true, billing: billing);
+    await fixture.load(reconcileSilently: true);
+    await pumpEventQueue();
+
+    expect(fixture.service.isAdFree, isTrue);
+    expect(fixture.service.source, AdFreeSource.cache);
+    expect(fixture.store.owned, isTrue);
+    expect(fixture.store.saves, 0);
+  });
+
+  test('a purchase stream error never revokes a cached entitlement', () async {
+    final fixture = _Fixture(owned: true);
+    await fixture.load();
+
+    await fixture.service.restore();
+    fixture.gateway.emitError(StateError('billing connection lost'));
+    await pumpEventQueue();
+
+    expect(fixture.service.isAdFree, isTrue);
+    expect(fixture.service.source, AdFreeSource.cache);
+    expect(fixture.store.owned, isTrue);
+    expect(fixture.store.saves, 0);
+  });
+
   test('restore with no purchase reports that nothing was found', () async {
     final fixture = _Fixture();
     await fixture.load();
@@ -213,6 +310,23 @@ void main() {
     expect(fixture.service.isAdFree, isFalse);
     expect(fixture.service.phase, RemoveAdsPhase.ready);
     expect(fixture.service.notice, RemoveAdsNotice.noPurchaseFound);
+  });
+
+  test('restoring a refunded account revokes and reports nothing found', () async {
+    final fixture = _Fixture(owned: true);
+    await fixture.load();
+    expect(fixture.service.isAdFree, isTrue);
+
+    await fixture.service.restore();
+    await pumpEventQueue();
+
+    expect(fixture.service.isAdFree, isFalse);
+    expect(fixture.service.source, AdFreeSource.none);
+    expect(fixture.store.owned, isFalse);
+    expect(fixture.store.saves, 1);
+    expect(fixture.service.phase, RemoveAdsPhase.ready);
+    expect(fixture.service.notice, RemoveAdsNotice.noPurchaseFound);
+    expect(fixture.service.canPurchase, isTrue);
   });
 
   test(
@@ -230,6 +344,22 @@ void main() {
       expect(fixture.service.notice, RemoveAdsNotice.restoreFailed);
     },
   );
+
+  test('a failed restore keeps a cached entitlement instead of revoking it', () async {
+    final billing = FakeBillingGateway()..failRestore = true;
+    final fixture = _Fixture(owned: true, billing: billing);
+    await fixture.load();
+
+    await fixture.service.restore();
+    await pumpEventQueue();
+
+    expect(fixture.service.isAdFree, isTrue);
+    expect(fixture.service.source, AdFreeSource.cache);
+    expect(fixture.store.owned, isTrue);
+    expect(fixture.store.saves, 0);
+    expect(fixture.service.phase, RemoveAdsPhase.failed);
+    expect(fixture.service.notice, RemoveAdsNotice.restoreFailed);
+  });
 
   test('an unsupported store disables purchases gracefully', () async {
     final fixture = _Fixture(billing: FakeBillingGateway(supported: false));

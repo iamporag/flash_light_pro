@@ -58,3 +58,7 @@ enum RemoveAdsNotice {
   productNotFound,
   noPurchaseFound,
 }
+
+/// Where the current entitlement came from. Only a store event proves
+/// ownership; [cache] is a fast offline seed that a reconcile can revoke.
+enum AdFreeSource { none, cache, restored, verifiedPurchase }

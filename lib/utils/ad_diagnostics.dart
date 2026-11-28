@@ -21,6 +21,27 @@ abstract final class AdDiagnostics {
   /// rejection reasons are throttled instead of flooding the console.
   static final Map<String, DateTime> _recentRejections = {};
 
+  static String? _lastPurchaseCardSignature;
+
+  /// Logs the Settings purchase-card decision once per distinct state, so a
+  /// refunded or restored entitlement can be traced without per-frame noise.
+  static void purchaseCard({
+    required bool offered,
+    required bool owned,
+    required String phase,
+    required bool hasProduct,
+    required String? price,
+  }) {
+    if (!enabled) return;
+    final signature =
+        'offered=$offered, owned=$owned, phase=$phase, '
+        'hasProduct=$hasProduct, price=${price ?? 'none'}';
+    if (signature == _lastPurchaseCardSignature) return;
+    _lastPurchaseCardSignature = signature;
+    final layout = !offered ? 'hidden' : (owned ? 'owned' : 'purchase');
+    log('purchase card visibility', 'layout=$layout, $signature');
+  }
+
   static void eligibility(AdPlacement placement, AdEligibility eligibility) {
     if (!enabled || eligibility.isAllowed) return;
     final key = '${placement.name}/${eligibility.reason?.name}';

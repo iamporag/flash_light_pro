@@ -13,6 +13,8 @@ object TorchPreferences {
     private const val KEY_SHAKE_ENABLED = "shake_enabled"
     private const val KEY_SHAKE_SENSITIVITY = "shake_sensitivity"
     private const val KEY_SHAKE_BLOCKED = "shake_blocked"
+    private const val KEY_SHAKE_HAPTICS = "shake_haptics"
+    private const val KEY_SHAKE_DEBUG = "shake_debug"
     private const val KEY_STROBE_INTERVAL = "strobe_interval"
 
     private const val DEFAULT_SHAKE_SENSITIVITY = 1
@@ -28,6 +30,10 @@ object TorchPreferences {
     private var cachedShakeSensitivity: Int? = null
     @Volatile
     private var cachedShakeBlocked: Boolean? = null
+    @Volatile
+    private var cachedShakeHaptics: Boolean? = null
+    @Volatile
+    private var cachedShakeDebug: Boolean? = null
     @Volatile
     private var cachedStrobeInterval: Int? = null
 
@@ -88,6 +94,36 @@ object TorchPreferences {
     fun setShakeBlocked(context: Context, blocked: Boolean) {
         cachedShakeBlocked = blocked
         preferences(context).edit().putBoolean(KEY_SHAKE_BLOCKED, blocked).apply()
+    }
+
+    /** Mirrors the app's Haptics setting so a background gesture stays
+     *  silent when the user disabled feedback. */
+    fun shakeHapticsEnabled(context: Context): Boolean {
+        cachedShakeHaptics?.let { return it }
+
+        val value = preferences(context).getBoolean(KEY_SHAKE_HAPTICS, true)
+        cachedShakeHaptics = value
+        return value
+    }
+
+    fun setShakeHapticsEnabled(context: Context, enabled: Boolean) {
+        cachedShakeHaptics = enabled
+        preferences(context).edit().putBoolean(KEY_SHAKE_HAPTICS, enabled).apply()
+    }
+
+    /** Debug builds default to verbose gesture logs. Release builds ignore
+     *  this value because [ShakeDiagnostics] also checks the debuggable flag. */
+    fun shakeDebugEnabled(context: Context): Boolean {
+        cachedShakeDebug?.let { return it }
+
+        val value = preferences(context).getBoolean(KEY_SHAKE_DEBUG, true)
+        cachedShakeDebug = value
+        return value
+    }
+
+    fun setShakeDebugEnabled(context: Context, enabled: Boolean) {
+        cachedShakeDebug = enabled
+        preferences(context).edit().putBoolean(KEY_SHAKE_DEBUG, enabled).apply()
     }
 
     /** Mirrored from Flutter so a strobe started in the notification panel

@@ -257,7 +257,7 @@ void main() {
     await reveal(tester, find.textContaining('Background monitoring is on'));
     expect(
       find.text(
-        'Shake your phone to turn the flashlight on or off, even when the app is in the background.',
+        'Shake the phone firmly left to right to toggle the flashlight, even in the background.',
       ),
       findsOneWidget,
     );

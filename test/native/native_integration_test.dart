@@ -165,7 +165,7 @@ void main() {
       expect(expanded, contains('@+id/notification_action_stop'));
     });
 
-    test('one stable notification and one sensor listener serve all modes', () {
+    test('one stable notification and one guarded sensor path serve all modes', () {
       final service = read(
         'android/app/src/main/kotlin/com/claudysoft/flashlightpro/'
         'TorchForegroundService.kt',
@@ -174,7 +174,11 @@ void main() {
       expect(service, contains('NOTIFICATION_ID = 4101'));
       expect(service, contains('CHANNEL_ID = "flashlight_background"'));
       expect(RegExp(r'\.notify\(').allMatches(service), hasLength(1));
-      expect(RegExp(r'\.registerListener\(').allMatches(service), hasLength(1));
+      // Accelerometer plus the optional gyroscope share one registration path,
+      // so a restart cannot stack duplicate listeners.
+      expect(RegExp(r'\.registerListener\(').allMatches(service), hasLength(2));
+      expect(RegExp(r'\.unregisterListener\(').allMatches(service), hasLength(1));
+      expect(service, contains('if (listening) return'));
       expect(service, contains('START_STICKY'));
       expect(service, contains('ACTION_TOGGLE_SHAKE'));
       expect(service, contains('ACTION_START_SOS'));

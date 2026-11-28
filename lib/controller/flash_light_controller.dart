@@ -95,6 +95,7 @@ class FlashLightController extends GetxController {
   bool _notificationPermissionRequested = false;
   bool _shakeNotificationPermissionRequested = false;
   bool? _lastMirroredShakeBlocked;
+  bool? _lastMirroredHapticsEnabled;
 
   /// True while SOS or strobe is owned by the native foreground service. Dart
   /// must not drive the torch or claim the mode is off in that case.
@@ -458,10 +459,12 @@ class FlashLightController extends GetxController {
   Future<void> _mirrorShakeState() async {
     final blocked = _isShakeBlocked;
     _lastMirroredShakeBlocked = blocked;
+    _lastMirroredHapticsEnabled = state.hapticsEnabled;
     await _shakeMonitorService.setPreference(
       enabled: state.shakeEnabled,
       sensitivity: state.shakeSensitivity,
       blocked: blocked,
+      hapticsEnabled: state.hapticsEnabled,
     );
   }
 
@@ -469,7 +472,10 @@ class FlashLightController extends GetxController {
     if (!state.shakeMonitoringSupported) return;
 
     final blocked = _isShakeBlocked;
-    if (_lastMirroredShakeBlocked == blocked) return;
+    if (_lastMirroredShakeBlocked == blocked &&
+        _lastMirroredHapticsEnabled == state.hapticsEnabled) {
+      return;
+    }
     await _mirrorShakeState();
   }
 

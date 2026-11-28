@@ -131,11 +131,29 @@ class MainActivity : FlutterActivity() {
                             this,
                             call.argument<Boolean>("blocked") == true,
                         )
+                        TorchPreferences.setShakeHapticsEnabled(
+                            this,
+                            call.argument<Boolean>("haptics") != false,
+                        )
                         // The unified service owns the only sensor listener, so
                         // the preference applies without another service.
                         TorchForegroundService.syncShake(this)
                         result.success(null)
                     }
+                    "setShakeDebugEnabled" -> {
+                        TorchPreferences.setShakeDebugEnabled(
+                            this,
+                            call.argument<Boolean>("enabled") == true,
+                        )
+                        ShakeDiagnostics.configure(
+                            this,
+                            TorchPreferences.shakeDebugEnabled(this),
+                        )
+                        result.success(ShakeDiagnostics.debugEnabled)
+                    }
+                    "getShakeDiagnostics" -> result.success(
+                        ShakeDiagnostics.snapshot(),
+                    )
                     "setStrobeIntervalPreference" -> {
                         TorchPreferences.setStrobeInterval(
                             this,

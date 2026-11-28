@@ -25,6 +25,7 @@ class FakeShakeMonitorService implements ShakeMonitorService {
   bool? lastEnabled;
   ShakeSensitivity? lastSensitivity;
   bool? lastBlocked;
+  bool? lastHapticsEnabled;
 
   final StreamController<ShakeMonitorStatus> _status =
       StreamController<ShakeMonitorStatus>.broadcast();
@@ -72,11 +73,13 @@ class FakeShakeMonitorService implements ShakeMonitorService {
     required bool enabled,
     required ShakeSensitivity sensitivity,
     required bool blocked,
+    bool hapticsEnabled = true,
   }) async {
     preferenceCalls++;
     lastEnabled = enabled;
     lastSensitivity = sensitivity;
     lastBlocked = blocked;
+    lastHapticsEnabled = hapticsEnabled;
   }
 
   @override

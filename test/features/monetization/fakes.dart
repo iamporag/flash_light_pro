@@ -147,6 +147,8 @@ class FakeBillingGateway implements BillingGateway {
       ),
     );
   }
+
+  void emitError(Object error) => _events.addError(error);
 }
 
 class FakeConsentGateway implements ConsentGateway {

@@ -8,7 +8,7 @@ Offline-first flashlight utility for Android and iOS, built with Flutter.
 - Full-screen Screen Light with adjustable color and brightness
 - SOS, strobe, and Morse code playback
 - Auto-off timer, keep-screen-awake, and persisted preferences
-- Shake to toggle (opt-in; background monitoring on Android 8+)
+- Deliberate left-to-right shake to toggle (opt-in; background monitoring on Android 8+)
 - English and Bengali UI with a manual language switch
 - Android Quick Settings tile and home screen widget
 - Optional "Keep Flashlight On in Background" mode on Android
@@ -59,10 +59,30 @@ releases the torch, so the setting stays disabled there.
 
 "Shake to toggle" is opt-in and off by default. On Android 8+, enabling it starts
 the same single foreground service used by the flashlight, with one
-accelerometer listener. The service owns no camera handle of its own: shakes call
-the same `TorchManager` used by the app, Quick Settings tile, widget, and
-notification panel, so all surfaces stay consistent. The panel's Shake switch
-mirrors the saved preference and keeps its state in sync with the Flutter UI.
+accelerometer listener (plus the gyroscope when present). The service owns no
+camera handle of its own: shakes call the same `TorchManager` used by the app,
+Quick Settings tile, widget, and notification panel, so all surfaces stay
+consistent. The panel's Shake switch mirrors the saved preference and keeps its
+state in sync with the Flutter UI.
+
+The detector is a deliberate gesture, not a magnitude threshold. A toggle
+requires all of the following: the phone was still for a short settle window; a
+firm horizontal peak in the screen's left-to-right direction; that motion
+dominated every off-axis component; rotation stayed under a rate gate; and an
+opposite horizontal peak followed within a tight timing window. Ordinary
+handling — walking, picking up or placing the phone, small shakes, vertical
+motion, vibration buzz, and random back-and-forth — fails at least one gate and
+never toggles. Sensitivity only moves the two amplitude gates; the stillness,
+dominance, timing, rotation, and cooldown gates never change, so lowering
+sensitivity cannot turn handling into a torch toggle. The design intentionally
+favors missing a weak gesture over a false trigger. Screen rotation is mapped so
+the gesture follows the on-screen direction in portrait, landscape, and 180°.
+
+After a successful toggle the service fires a short haptic — one pulse when the
+torch turns on and a quick double pulse when it turns off — once per gesture,
+never for a rejected or incomplete gesture. A debug-only structured log records
+registration, state transitions, rejection reasons, and toggle/haptic results
+without flooding production logs.
 
 Android requires this monitoring to be visible: the persistent notification is
 part of the user's consent, and Android 13+ notification permission controls
@@ -83,14 +103,22 @@ Limits the app does not work around:
   the app does not register a boot receiver, so monitoring does not auto-start
   after a reboot.
 - During deep doze or with the screen off, Android may defer or drop
-  non-wake-up accelerometer events, so a shake may not be detected reliably.
+  non-wake-up sensor events, so a shake may not be detected reliably.
+- A light, slow, vertical, or diagonal movement is not a deliberate gesture and
+  is ignored on purpose. A gesture may also be missed if the phone is already
+  moving when the energy in the left-to-right direction never dominates.
 - Devices without an accelerometer, and Android versions before 8.0, fall back
   to the in-app listener, which only works while the app is open. iOS has no
   equivalent background sensor mode at all.
 
-Monitoring uses `SENSOR_DELAY_UI` (about 15 Hz) and no wake locks, so battery
-impact is modest but not zero: the service keeps the app process alive and the
-accelerometer active until the user turns Shake to toggle off.
+Monitoring samples the accelerometer (and gyroscope, when present) at
+`SENSOR_DELAY_GAME` (about 50 Hz) using a low-allocation, time-based gravity
+filter; detection runs entirely in native code with no per-sample channel
+traffic, and no wake locks are held. Battery impact is higher than a coarse
+15 Hz listener but still modest: the service keeps the app process alive and the
+sensors active until the user turns Shake to toggle off. Because the gesture
+must be firm and directed, it is expected to ignore light or ambiguous shakes by
+design.
 
 ## Remove Ads purchase
 
