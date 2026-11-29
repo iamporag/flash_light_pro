@@ -27,11 +27,8 @@
     <string name="notification_status_active">ACTIVE</string>
     <string name="notification_status_inactive">INACTIVE</string>
     <string name="notification_mode_background">Background controls</string>
-    <string name="notification_mode_shake">Shake monitoring</string>
     <string name="notification_background_on">On in the background. Stays on when you leave the app.</string>
     <string name="notification_background_off">Background controls are ready.</string>
-    <string name="notification_shake_on_subtitle">Shake to toggle · monitoring stays active in the background.</string>
-    <string name="notification_shake_off_subtitle">Shake to toggle · monitoring runs in the background.</string>
     <string name="notification_turn_on">Turn on</string>
     <string name="notification_turn_on_description">Turn the flashlight on</string>
     <string name="notification_turn_off">Turn off</string>
@@ -45,16 +42,9 @@
     <string name="tile_state_description_off">Flashlight is off</string>
     <string name="tile_state_description_unavailable">Flashlight is not available</string>
 
-    <string name="shake_channel_name">Shake monitoring</string>
-    <string name="shake_channel_description">Keeps the flashlight ready to toggle when you shake your phone.</string>
-    <string name="notification_shake_ready">Shake is ready</string>
-
-    <!-- Unified notification control panel. -->
     <string name="notification_control_flashlight">Flashlight</string>
-    <string name="notification_control_shake">Shake</string>
     <string name="notification_control_sos">SOS</string>
     <string name="notification_control_strobe">Strobe</string>
-    <string name="notification_control_shake_description">Turn shake to toggle on or off</string>
     <string name="notification_control_sos_description">Start or stop the SOS signal</string>
     <string name="notification_control_strobe_description">Start or stop the strobe</string>
     <string name="notification_on">ON</string>

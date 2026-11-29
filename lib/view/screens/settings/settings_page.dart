@@ -9,7 +9,6 @@ import 'package:flash_light_pro/view/base/privacy_options_tile.dart';
 import 'package:flash_light_pro/view/base/remove_ads_card.dart';
 import 'package:flash_light_pro/core/config/app_info.dart';
 import 'package:flash_light_pro/data/model/app_language.dart';
-import 'package:flash_light_pro/data/model/shake_sensitivity.dart';
 import 'package:flash_light_pro/controller/update_controller.dart';
 import 'package:flash_light_pro/helper/localization/app_localizations.dart';
 import 'package:flash_light_pro/controller/flash_light_controller.dart';
@@ -98,53 +97,6 @@ class SettingsPage extends StatelessWidget {
                   ),
                 ],
               ),
-              if (FeatureConfig.shakeToToggle)
-                _SettingsSection(
-                  title: l10n.motionSection,
-                  children: [
-                    SwitchListTile.adaptive(
-                      key: const Key('settings-shake'),
-                      contentPadding: EdgeInsets.zero,
-                      value: state.shakeEnabled,
-                      onChanged: (value) => bloc.add(SetShakeEnabled(value)),
-                      title: Text(l10n.shakeToToggle),
-                      subtitle: Text(
-                        state.shakeEnabled
-                            ? l10n.shakeSubtitleOn
-                            : l10n.shakeSubtitleOff,
-                      ),
-                    ),
-                    if (state.shakeEnabled) ...[
-                      const SizedBox(height: 8),
-                      Text(
-                        l10n.shakeSensitivity,
-                        style: const TextStyle(
-                          color: AppColors.textMuted,
-                          fontSize: 13,
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 8,
-                        children: [
-                          for (final sensitivity in ShakeSensitivity.values)
-                            ChoiceChip(
-                              key: Key(
-                                'settings-sensitivity-${sensitivity.name}',
-                              ),
-                              label: Text(_sensitivityName(l10n, sensitivity)),
-                              selected: state.shakeSensitivity == sensitivity,
-                              onSelected: (_) =>
-                                  bloc.add(SetShakeSensitivity(sensitivity)),
-                            ),
-                        ],
-                      ),
-                      const SizedBox(height: 12),
-                      _ShakeMonitoringNote(state: state),
-                    ],
-                  ],
-                ),
               _SettingsSection(
                 title: l10n.defaultMode,
                 children: [
@@ -362,13 +314,6 @@ class SettingsPage extends StatelessWidget {
     };
   }
 
-  String _sensitivityName(AppLocalizations l10n, ShakeSensitivity sensitivity) {
-    return switch (sensitivity) {
-      ShakeSensitivity.low => l10n.sensitivityLow,
-      ShakeSensitivity.medium => l10n.sensitivityMedium,
-      ShakeSensitivity.high => l10n.sensitivityHigh,
-    };
-  }
 }
 
 class _UpdateSettingsTile extends StatelessWidget {
@@ -497,55 +442,6 @@ class _SettingsSection extends StatelessWidget {
           ),
         ),
       ),
-    );
-  }
-}
-
-class _ShakeMonitoringNote extends StatelessWidget {
-  const _ShakeMonitoringNote({required this.state});
-
-  final FlashLightState state;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = context.l10n;
-
-    final (icon, text, color) = !state.shakeMonitoringSupported
-        ? (
-            Icons.phonelink_erase_rounded,
-            l10n.shakeBackgroundUnsupported,
-            AppColors.textMuted,
-          )
-        : !state.shakeMonitoringActive
-        ? (
-            Icons.error_outline_rounded,
-            l10n.shakeMonitoringInactive,
-            AppColors.textMuted,
-          )
-        : !state.shakeNotificationsEnabled
-        ? (
-            Icons.notifications_off_outlined,
-            l10n.shakeNotificationsOff,
-            AppColors.textMuted,
-          )
-        : (
-            Icons.check_circle_outline_rounded,
-            l10n.shakeMonitoringActive,
-            AppColors.accent,
-          );
-
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Icon(icon, size: 16, color: color),
-        const SizedBox(width: 8),
-        Expanded(
-          child: Text(
-            text,
-            style: TextStyle(color: color, fontSize: 12.5, height: 1.4),
-          ),
-        ),
-      ],
     );
   }
 }

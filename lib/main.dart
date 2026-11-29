@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:flash_light_pro/controller/ad_mobs_controller.dart';
 import 'package:flash_light_pro/core/config/admob/admob_config.dart';
 import 'package:flash_light_pro/data/repository/background_torch_service.dart';
-import 'package:flash_light_pro/data/repository/shake_monitor_service.dart';
 import 'package:flash_light_pro/helper/get_di.dart' as di;
 import 'package:flash_light_pro/view/base/app_root.dart';
 import 'package:flutter/material.dart';
@@ -14,7 +13,6 @@ Future<void> main() async {
 
   final languages = await di.init(
     backgroundTorchService: MethodChannelBackgroundTorchService(),
-    shakeMonitorService: MethodChannelShakeMonitorService(),
   );
 
   // Start the ad SDK during bootstrap so the first banner or app-open request

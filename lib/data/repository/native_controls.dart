@@ -15,8 +15,6 @@ class NativeControlsSnapshot extends Equatable {
     this.paused = false,
     this.torchOn = false,
     this.available = true,
-    this.shakeEnabled = false,
-    this.shakeMonitoring = false,
     this.backgroundServiceRunning = false,
     this.notificationsEnabled = true,
   });
@@ -32,8 +30,6 @@ class NativeControlsSnapshot extends Equatable {
       paused: value['paused'] == true,
       torchOn: value['torchOn'] == true,
       available: value['available'] != false,
-      shakeEnabled: value['shakeEnabled'] == true,
-      shakeMonitoring: value['shakeMonitoring'] == true,
       backgroundServiceRunning: value['backgroundServiceRunning'] == true,
       notificationsEnabled: value['notificationsEnabled'] != false,
     );
@@ -43,8 +39,6 @@ class NativeControlsSnapshot extends Equatable {
   final bool paused;
   final bool torchOn;
   final bool available;
-  final bool shakeEnabled;
-  final bool shakeMonitoring;
   final bool backgroundServiceRunning;
   final bool notificationsEnabled;
 
@@ -54,8 +48,6 @@ class NativeControlsSnapshot extends Equatable {
     paused,
     torchOn,
     available,
-    shakeEnabled,
-    shakeMonitoring,
     backgroundServiceRunning,
     notificationsEnabled,
   ];

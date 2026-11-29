@@ -154,10 +154,6 @@ class ExternalTorchStateChanged extends FlashLightEvent {
   List<Object?> get props => [isOn];
 }
 
-class ShakeDetected extends FlashLightEvent {
-  const ShakeDetected();
-}
-
 class SetAppLanguage extends FlashLightEvent {
   const SetAppLanguage(this.language);
 
@@ -174,34 +170,6 @@ class SetHapticsEnabled extends FlashLightEvent {
 
   @override
   List<Object?> get props => [enabled];
-}
-
-/// The native shake-monitor foreground service changed state or failed.
-class ShakeMonitorStatusChanged extends FlashLightEvent {
-  const ShakeMonitorStatusChanged(this.status);
-
-  final ShakeMonitorStatus status;
-
-  @override
-  List<Object?> get props => [status];
-}
-
-class SetShakeEnabled extends FlashLightEvent {
-  const SetShakeEnabled(this.enabled);
-
-  final bool enabled;
-
-  @override
-  List<Object?> get props => [enabled];
-}
-
-class SetShakeSensitivity extends FlashLightEvent {
-  const SetShakeSensitivity(this.sensitivity);
-
-  final ShakeSensitivity sensitivity;
-
-  @override
-  List<Object?> get props => [sensitivity];
 }
 
 class SetKeepScreenAwake extends FlashLightEvent {

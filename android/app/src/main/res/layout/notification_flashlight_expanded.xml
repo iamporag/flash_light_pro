@@ -183,55 +183,6 @@
         </LinearLayout>
 
         <LinearLayout
-            android:id="@+id/notification_control_shake"
-            android:layout_width="0dp"
-            android:layout_height="64dp"
-            android:layout_weight="1"
-            android:layout_marginStart="6dp"
-            android:background="@drawable/notification_control_off"
-            android:contentDescription="@string/notification_control_shake_description"
-            android:gravity="center"
-            android:orientation="vertical"
-            android:paddingTop="6dp"
-            android:paddingBottom="6dp">
-
-            <ImageView
-                android:id="@+id/notification_control_shake_icon"
-                android:layout_width="18dp"
-                android:layout_height="18dp"
-                android:contentDescription="@null"
-                android:src="@drawable/ic_control_shake" />
-
-            <TextView
-                android:id="@+id/notification_control_shake_label"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="3dp"
-                android:ellipsize="end"
-                android:gravity="center"
-                android:maxLines="1"
-                android:text="@string/notification_control_shake"
-                android:textColor="@color/notification_text_muted"
-                android:textSize="10sp" />
-
-            <TextView
-                android:id="@+id/notification_control_shake_state"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="2dp"
-                android:background="@drawable/notification_switch_off"
-                android:fontFamily="sans-serif-medium"
-                android:letterSpacing="0.08"
-                android:paddingStart="7dp"
-                android:paddingEnd="7dp"
-                android:paddingTop="1dp"
-                android:paddingBottom="1dp"
-                android:text="@string/notification_off"
-                android:textColor="@color/notification_control_off_text"
-                android:textSize="8sp" />
-        </LinearLayout>
-
-        <LinearLayout
             android:id="@+id/notification_control_sos"
             android:layout_width="0dp"
             android:layout_height="64dp"

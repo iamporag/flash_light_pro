@@ -11,8 +11,6 @@ import 'package:flash_light_pro/data/repository/device_controls.dart';
 import 'package:flash_light_pro/data/repository/native_controls.dart';
 import 'package:flash_light_pro/data/repository/sequence_player.dart';
 import 'package:flash_light_pro/data/repository/settings_repository.dart';
-import 'package:flash_light_pro/data/repository/shake_monitor_service.dart';
-import 'package:flash_light_pro/data/repository/shake_service.dart';
 import 'package:flash_light_pro/data/repository/torch_service.dart';
 import 'package:flash_light_pro/data/repository/update_policy_store.dart';
 import 'package:flash_light_pro/controller/localization_controller.dart';
@@ -24,8 +22,6 @@ abstract final class GetDi {
     TorchService? torchService,
     TorchStateSource? torchStateSource,
     BackgroundTorchService? backgroundTorchService,
-    ShakeService? shakeService,
-    ShakeMonitorService? shakeMonitorService,
     NativeControlsSource? nativeControlsSource,
     DeviceControls? deviceControls,
     SettingsRepository? settingsRepository,
@@ -58,8 +54,6 @@ abstract final class GetDi {
         torchService: torch,
         torchStateSource: torchStateSource ?? EventChannelTorchStateSource(),
         backgroundTorchService: backgroundTorchService,
-        shakeService: shakeService ?? SensorShakeService(),
-        shakeMonitorService: shakeMonitorService,
         nativeControlsSource:
             nativeControlsSource ?? MethodChannelNativeControls(),
         deviceControls: deviceControls ?? const MethodChannelDeviceControls(),
@@ -117,8 +111,6 @@ Future<Map<String, Map<String, String>>> init({
   TorchService? torchService,
   TorchStateSource? torchStateSource,
   BackgroundTorchService? backgroundTorchService,
-  ShakeService? shakeService,
-  ShakeMonitorService? shakeMonitorService,
   NativeControlsSource? nativeControlsSource,
   DeviceControls? deviceControls,
   SettingsRepository? settingsRepository,
@@ -134,8 +126,6 @@ Future<Map<String, Map<String, String>>> init({
     torchService: torchService,
     torchStateSource: torchStateSource,
     backgroundTorchService: backgroundTorchService,
-    shakeService: shakeService,
-    shakeMonitorService: shakeMonitorService,
     nativeControlsSource: nativeControlsSource,
     deviceControls: deviceControls,
     settingsRepository: settingsRepository,

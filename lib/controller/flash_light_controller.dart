@@ -16,9 +16,6 @@ import 'package:flash_light_pro/data/repository/sequence_player.dart';
 import 'package:flash_light_pro/data/model/app_settings.dart';
 import 'package:flash_light_pro/data/repository/settings_repository.dart';
 import 'package:flash_light_pro/data/model/app_language.dart';
-import 'package:flash_light_pro/data/model/shake_sensitivity.dart';
-import 'package:flash_light_pro/data/repository/shake_monitor_service.dart';
-import 'package:flash_light_pro/data/repository/shake_service.dart';
 import 'package:flash_light_pro/data/model/sos_pattern.dart';
 import 'package:flash_light_pro/data/model/strobe_pattern.dart';
 
@@ -33,10 +30,8 @@ class FlashLightController extends GetxController {
     DeviceControls? deviceControls,
     SettingsRepository? settingsRepository,
     SequencePlayer? sequencePlayer,
-    this.shakeService,
     TorchStateSource? torchStateSource,
     BackgroundTorchService? backgroundTorchService,
-    ShakeMonitorService? shakeMonitorService,
     NativeControlsSource? nativeControlsSource,
     Duration? autoOffTick,
   }) : _deviceControls = deviceControls ?? const MethodChannelDeviceControls(),
@@ -46,8 +41,6 @@ class FlashLightController extends GetxController {
            sequencePlayer ?? SequencePlayer(torchService: torchService),
        _backgroundTorchService =
            backgroundTorchService ?? const UnsupportedBackgroundTorchService(),
-       _shakeMonitorService =
-           shakeMonitorService ?? const UnsupportedShakeMonitorService(),
        _nativeControls =
            nativeControlsSource ?? const UnsupportedNativeControls(),
        _autoOffTick = autoOffTick ?? const Duration(seconds: 1),
@@ -59,14 +52,6 @@ class FlashLightController extends GetxController {
         .listen((status) {
           if (!isClosed) add(BackgroundServiceStatusChanged(status));
         });
-    _shakeSubscription = shakeService?.shakes.listen((_) {
-      if (!isClosed) add(const ShakeDetected());
-    });
-    _shakeMonitorSubscription = _shakeMonitorService.statusChanges.listen((
-      status,
-    ) {
-      if (!isClosed) add(ShakeMonitorStatusChanged(status));
-    });
     _nativeControlsSubscription = _nativeControls.changes.listen((snapshot) {
       if (!isClosed) add(NativeControlsChanged(snapshot));
     });
@@ -80,21 +65,15 @@ class FlashLightController extends GetxController {
   final SettingsRepository _settingsRepository;
   final SequencePlayer _sequencePlayer;
   final BackgroundTorchService _backgroundTorchService;
-  final ShakeMonitorService _shakeMonitorService;
   final NativeControlsSource _nativeControls;
-  final ShakeService? shakeService;
   final Duration _autoOffTick;
 
   Timer? _timer;
   StreamSubscription<bool>? _torchStateSubscription;
-  StreamSubscription<void>? _shakeSubscription;
   StreamSubscription<BackgroundTorchStatus>? _backgroundServiceSubscription;
-  StreamSubscription<ShakeMonitorStatus>? _shakeMonitorSubscription;
   StreamSubscription<NativeControlsSnapshot>? _nativeControlsSubscription;
   bool _isResumed = true;
   bool _notificationPermissionRequested = false;
-  bool _shakeNotificationPermissionRequested = false;
-  bool? _lastMirroredShakeBlocked;
   bool? _lastMirroredHapticsEnabled;
 
   /// True while SOS or strobe is owned by the native foreground service. Dart
@@ -195,20 +174,12 @@ class FlashLightController extends GetxController {
         emit(state.copyWith(error: null));
       case ExternalTorchStateChanged(:final isOn):
         await _handleExternalTorchState(emit, isOn);
-      case ShakeDetected():
-        await _toggleFromShake(emit);
-      case ShakeMonitorStatusChanged(:final status):
-        await _handleShakeMonitorStatus(emit, status);
       case NativeControlsChanged(:final snapshot):
         await _handleNativeControls(emit, snapshot);
       case SetAppLanguage(:final language):
         _setAppLanguage(emit, language);
       case SetHapticsEnabled(:final enabled):
         _setHapticsEnabled(emit, enabled);
-      case SetShakeEnabled(:final enabled):
-        await _setShakeEnabled(emit, enabled);
-      case SetShakeSensitivity(:final sensitivity):
-        await _setShakeSensitivity(emit, sensitivity);
       case SetKeepScreenAwake(:final enabled):
         await _setKeepScreenAwake(emit, enabled);
       case SetReduceAnimations(:final enabled):
@@ -227,7 +198,6 @@ class FlashLightController extends GetxController {
 
     // The native listener runs without Flutter, so it needs to know whenever
     // SOS, strobe, Morse, or screen light takes ownership of the torch.
-    await _mirrorShakeBlockedIfChanged();
   }
 
   Future<void> _loadSettings(Emitter<FlashLightState> emit) async {
@@ -260,21 +230,6 @@ class FlashLightController extends GetxController {
     }
     if (isClosed) return;
 
-    var shakeSupported = false;
-    var shakeActive = false;
-    var shakeNotifications = true;
-    try {
-      shakeSupported = await _shakeMonitorService.isSupported();
-      if (shakeSupported) {
-        shakeActive = await _shakeMonitorService.isRunning();
-        shakeNotifications = await _shakeMonitorService
-            .hasNotificationPermission();
-      }
-    } catch (_) {
-      shakeSupported = false;
-    }
-    if (isClosed) return;
-
     emit(
       state.copyWith(
         selectedMode: settings.selectedMode,
@@ -286,11 +241,6 @@ class FlashLightController extends GetxController {
         isTorchLevelSupported: levelSupported,
         appLanguage: settings.appLanguage,
         hapticsEnabled: settings.hapticsEnabled,
-        shakeEnabled: settings.shakeEnabled,
-        shakeSensitivity: settings.shakeSensitivity,
-        shakeMonitoringSupported: shakeSupported,
-        shakeMonitoringActive: shakeActive,
-        shakeNotificationsEnabled: shakeNotifications,
         keepScreenAwake: settings.keepScreenAwake,
         reduceAnimations: settings.reduceAnimations,
         backgroundTorchSupported: backgroundSupported,
@@ -313,8 +263,7 @@ class FlashLightController extends GetxController {
     unawaited(
       _deviceControls.setStrobeIntervalPreference(settings.strobeIntervalMs),
     );
-
-    await _syncShakeMonitoring(emit);
+    if (isClosed) return;
   }
 
   Future<void> _checkAvailability(
@@ -365,7 +314,6 @@ class FlashLightController extends GetxController {
 
   Future<void> _handleAppResumed(Emitter<FlashLightState> emit) async {
     _isResumed = true;
-    await _syncShakeMonitoring(emit);
     if (state.availability != TorchAvailability.available) {
       await _checkAvailability(emit, force: true);
     }
@@ -378,124 +326,7 @@ class FlashLightController extends GetxController {
   /// The Dart sensor listener is only the foreground fallback. While the
   /// native monitor runs, Dart must stay quiet so one shake never toggles
   /// twice.
-  void _syncShakeDetection() {
-    final service = shakeService;
-    if (service == null) return;
 
-    if (_isResumed && state.shakeEnabled && !state.shakeMonitoringActive) {
-      service.start(sensitivity: state.shakeSensitivity);
-    } else {
-      unawaited(service.stop());
-    }
-  }
-
-  /// Reconciles the native monitor with the user's choice. Never changes the
-  /// torch: disabling monitoring leaves an active flashlight running.
-  Future<void> _syncShakeMonitoring(Emitter<FlashLightState> emit) async {
-    if (!state.shakeMonitoringSupported) {
-      _syncShakeDetection();
-      return;
-    }
-
-    await _mirrorShakeState();
-    if (isClosed) return;
-
-    if (!state.shakeEnabled) {
-      if (state.shakeMonitoringActive) {
-        await _shakeMonitorService.stop();
-        if (isClosed) return;
-        emit(state.copyWith(shakeMonitoringActive: false));
-      }
-      _syncShakeDetection();
-      return;
-    }
-
-    bool running;
-    try {
-      running = await _shakeMonitorService.isRunning();
-    } catch (_) {
-      running = false;
-    }
-    if (isClosed) return;
-
-    if (!running) {
-      final result = await _shakeMonitorService.start();
-      if (isClosed) return;
-
-      if (result.started) {
-        emit(
-          state.copyWith(
-            shakeMonitoringActive: true,
-            shakeNotificationsEnabled: result.notificationsEnabled,
-          ),
-        );
-      } else if (state.shakeMonitoringActive) {
-        emit(state.copyWith(shakeMonitoringActive: false));
-      }
-    } else if (!state.shakeMonitoringActive) {
-      emit(state.copyWith(shakeMonitoringActive: true));
-    }
-
-    // The user can change the notification permission in system settings while
-    // the monitor keeps running, so refresh the explanation on every sync.
-    bool notificationsEnabled = state.shakeNotificationsEnabled;
-    try {
-      notificationsEnabled = await _shakeMonitorService
-          .hasNotificationPermission();
-    } catch (_) {
-      notificationsEnabled = state.shakeNotificationsEnabled;
-    }
-    if (isClosed) return;
-    if (notificationsEnabled != state.shakeNotificationsEnabled) {
-      emit(state.copyWith(shakeNotificationsEnabled: notificationsEnabled));
-    }
-
-    _syncShakeDetection();
-  }
-
-  bool get _isShakeBlocked =>
-      state.isSequenceActive || state.isScreenLightOn || _nativePatternActive;
-
-  Future<void> _mirrorShakeState() async {
-    final blocked = _isShakeBlocked;
-    _lastMirroredShakeBlocked = blocked;
-    _lastMirroredHapticsEnabled = state.hapticsEnabled;
-    await _shakeMonitorService.setPreference(
-      enabled: state.shakeEnabled,
-      sensitivity: state.shakeSensitivity,
-      blocked: blocked,
-      hapticsEnabled: state.hapticsEnabled,
-    );
-  }
-
-  Future<void> _mirrorShakeBlockedIfChanged() async {
-    if (!state.shakeMonitoringSupported) return;
-
-    final blocked = _isShakeBlocked;
-    if (_lastMirroredShakeBlocked == blocked &&
-        _lastMirroredHapticsEnabled == state.hapticsEnabled) {
-      return;
-    }
-    await _mirrorShakeState();
-  }
-
-  Future<void> _handleShakeMonitorStatus(
-    Emitter<FlashLightState> emit,
-    ShakeMonitorStatus status,
-  ) async {
-    final running = status == ShakeMonitorStatus.running;
-    if (state.shakeMonitoringActive != running ||
-        (running && !state.shakeMonitoringSupported)) {
-      emit(
-        state.copyWith(
-          shakeMonitoringActive: running,
-          shakeMonitoringSupported: running || state.shakeMonitoringSupported,
-        ),
-      );
-    }
-    // A failed or stopped service falls back to the visible-app listener.
-    _syncShakeDetection();
-  }
 
   /// Applies the consolidated native state after the notification panel, tile,
   /// widget, or background shake listener acted without a Flutter UI.
@@ -504,26 +335,17 @@ class FlashLightController extends GetxController {
     NativeControlsSnapshot snapshot,
   ) async {
     final shakeChanged =
-        snapshot.shakeEnabled != state.shakeEnabled ||
-        snapshot.shakeMonitoring != state.shakeMonitoringActive ||
         snapshot.backgroundServiceRunning != state.backgroundTorchActive ||
         snapshot.notificationsEnabled != state.backgroundNotificationsEnabled;
-    final persistShake = snapshot.shakeEnabled != state.shakeEnabled;
 
     if (shakeChanged) {
       emit(
         state.copyWith(
-          shakeEnabled: snapshot.shakeEnabled,
-          shakeMonitoringActive: snapshot.shakeMonitoring,
-          shakeMonitoringSupported:
-              state.shakeMonitoringSupported || snapshot.shakeMonitoring,
-          shakeNotificationsEnabled: snapshot.notificationsEnabled,
           backgroundTorchActive: snapshot.backgroundServiceRunning,
           backgroundNotificationsEnabled: snapshot.notificationsEnabled,
         ),
       );
-      if (persistShake) _persistSettings();
-      _syncShakeDetection();
+      if (shakeChanged) _persistSettings();
     }
 
     final nativeModeActive = snapshot.mode != NativePatternMode.off;
@@ -580,21 +402,6 @@ class FlashLightController extends GetxController {
     await _deviceControls.setKeepScreenOn(state.keepScreenAwake);
   }
 
-  Future<void> _toggleFromShake(Emitter<FlashLightState> emit) async {
-    if (!state.shakeEnabled || !_isResumed) return;
-    // While native monitoring is on, it owns shake detection.
-    if (state.shakeMonitoringActive) return;
-    if (state.isSequenceActive || state.isScreenLightOn) return;
-    if (!state.isAvailable) return;
-
-    _externallyActivated = false;
-    if (state.isTorchOn) {
-      await _stopActiveLight(emit);
-    } else {
-      await _turnOn(emit);
-    }
-  }
-
   void _setAppLanguage(Emitter<FlashLightState> emit, AppLanguage language) {
     if (state.appLanguage == language) return;
     emit(state.copyWith(appLanguage: language));
@@ -604,41 +411,6 @@ class FlashLightController extends GetxController {
   void _setHapticsEnabled(Emitter<FlashLightState> emit, bool enabled) {
     if (state.hapticsEnabled == enabled) return;
     emit(state.copyWith(hapticsEnabled: enabled));
-    _persistSettings();
-  }
-
-  Future<void> _setShakeEnabled(
-    Emitter<FlashLightState> emit,
-    bool enabled,
-  ) async {
-    if (state.shakeEnabled == enabled) return;
-    emit(state.copyWith(shakeEnabled: enabled));
-
-    // Android 13+ needs notification permission for the monitoring
-    // notification. Ask once, while the user is looking at the switch; denial
-    // still leaves monitoring available and is explained in settings.
-    if (enabled &&
-        state.shakeMonitoringSupported &&
-        !state.shakeNotificationsEnabled &&
-        !_shakeNotificationPermissionRequested) {
-      _shakeNotificationPermissionRequested = true;
-      final granted = await _shakeMonitorService
-          .requestNotificationPermission();
-      if (isClosed) return;
-      emit(state.copyWith(shakeNotificationsEnabled: granted));
-    }
-
-    await _syncShakeMonitoring(emit);
-    _persistSettings();
-  }
-
-  Future<void> _setShakeSensitivity(
-    Emitter<FlashLightState> emit,
-    ShakeSensitivity sensitivity,
-  ) async {
-    if (state.shakeSensitivity == sensitivity) return;
-    emit(state.copyWith(shakeSensitivity: sensitivity));
-    await _syncShakeMonitoring(emit);
     _persistSettings();
   }
 
@@ -862,7 +634,7 @@ class FlashLightController extends GetxController {
 
     _nativePatternActive = true;
     _externallyActivated = false;
-    _lastMirroredShakeBlocked = true;
+
     emit(
       state.copyWith(
         activeLight: mode,
@@ -1266,7 +1038,6 @@ class FlashLightController extends GetxController {
     _isResumed = false;
     // Only the Dart fallback stops. The native monitor intentionally keeps
     // running so shakes still toggle the torch without a visible UI.
-    _syncShakeDetection();
 
     // Native SOS/strobe runs inside the foreground service and must survive
     // the UI leaving the foreground.
@@ -1310,7 +1081,7 @@ class FlashLightController extends GetxController {
     final keepSteadyTorch = state.backgroundTorchEnabled && state.isTorchOn;
     final keepNativePattern = _nativePatternActive;
     final keepService =
-        keepSteadyTorch || keepNativePattern || state.shakeEnabled;
+        keepSteadyTorch || keepNativePattern;
     try {
       await _sequencePlayer.stop();
       if (!keepNativePattern &&
@@ -1413,12 +1184,9 @@ class FlashLightController extends GetxController {
 
   /// Keeps the single foreground service alive while any feature still needs
   /// it: a background flashlight, shake monitoring, or a native pattern.
-  Future<void> _stopBackgroundServiceIfIdle(
-    Emitter<FlashLightState> emit,
-  ) async {
+  Future<void> _stopBackgroundServiceIfIdle(Emitter<FlashLightState> emit) async {
     final needed =
         (state.backgroundTorchEnabled && state.isTorchOn) ||
-        state.shakeEnabled ||
         _nativePatternActive;
     if (needed || !state.backgroundTorchActive) return;
     await _stopBackgroundService(emit);
@@ -1458,7 +1226,7 @@ class FlashLightController extends GetxController {
     if (!state.backgroundTorchSupported) return;
 
     final steadyTorch = state.backgroundTorchEnabled && state.isTorchOn;
-    final shouldRun = steadyTorch || state.shakeEnabled || _nativePatternActive;
+    final shouldRun = steadyTorch || _nativePatternActive;
     if (!shouldRun) {
       await _stopBackgroundServiceIfIdle(emit);
       return;
@@ -1510,8 +1278,6 @@ class FlashLightController extends GetxController {
           timerPresetMinutes: state.timerPresetMinutes,
           appLanguage: state.appLanguage,
           hapticsEnabled: state.hapticsEnabled,
-          shakeEnabled: state.shakeEnabled,
-          shakeSensitivity: state.shakeSensitivity,
           keepScreenAwake: state.keepScreenAwake,
           reduceAnimations: state.reduceAnimations,
           backgroundTorchEnabled: state.backgroundTorchEnabled,
@@ -1531,7 +1297,7 @@ class FlashLightController extends GetxController {
     final keepSteadyTorch = state.backgroundTorchEnabled && state.isTorchOn;
     final keepNativePattern = _nativePatternActive;
     final keepService =
-        keepSteadyTorch || keepNativePattern || state.shakeEnabled;
+        keepSteadyTorch || keepNativePattern;
     try {
       await _sequencePlayer.stop();
       if (state.isScreenLightOn) {
@@ -1550,13 +1316,8 @@ class FlashLightController extends GetxController {
     } catch (_) {
       // Closing must not throw; the OS also forces the torch off.
     }
-    await shakeService?.dispose();
     await _torchStateSubscription?.cancel();
     await _backgroundServiceSubscription?.cancel();
-    await _shakeSubscription?.cancel();
-    // The native monitor is intentionally not stopped here: it must outlive
-    // the Flutter engine so shake still toggles the torch when the UI closes.
-    await _shakeMonitorSubscription?.cancel();
     await _nativeControlsSubscription?.cancel();
     _sequencePlayer.dispose();
     await _stateController.close();

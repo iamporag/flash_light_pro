@@ -2,7 +2,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:flash_light_pro/data/model/light_mode.dart';
 import 'package:flash_light_pro/data/model/lighting_defaults.dart';
-import 'package:flash_light_pro/data/model/shake_sensitivity.dart';
+
 import 'package:flash_light_pro/data/model/app_language.dart';
 import 'package:flash_light_pro/data/model/app_settings.dart';
 abstract interface class SettingsRepository {
@@ -33,8 +33,6 @@ class SharedPreferencesSettingsRepository implements SettingsRepository {
   static const String _timerPresetKey = 'settings.timer_preset_minutes';
   static const String _languageKey = 'settings.language';
   static const String _hapticsKey = 'settings.haptics';
-  static const String _shakeEnabledKey = 'settings.shake_enabled';
-  static const String _shakeSensitivityKey = 'settings.shake_sensitivity';
   static const String _keepScreenAwakeKey = 'settings.keep_screen_awake';
   static const String _reduceAnimationsKey = 'settings.reduce_animations';
   static const String _backgroundTorchKey = 'settings.background_torch';
@@ -71,10 +69,6 @@ class SharedPreferencesSettingsRepository implements SettingsRepository {
         timerPresetMinutes: _readTimerPreset(preferences),
         appLanguage: AppLanguage.fromIndex(_readInt(preferences, _languageKey)),
         hapticsEnabled: _readBool(preferences, _hapticsKey) ?? true,
-        shakeEnabled: _readBool(preferences, _shakeEnabledKey) ?? false,
-        shakeSensitivity: ShakeSensitivity.fromIndex(
-          _readInt(preferences, _shakeSensitivityKey),
-        ),
         keepScreenAwake: _readBool(preferences, _keepScreenAwakeKey) ?? true,
         reduceAnimations: _readBool(preferences, _reduceAnimationsKey) ?? false,
         backgroundTorchEnabled:
@@ -99,11 +93,6 @@ class SharedPreferencesSettingsRepository implements SettingsRepository {
       await preferences.setInt(_strobeIntervalKey, settings.strobeIntervalMs);
       await preferences.setInt(_languageKey, settings.appLanguage.index);
       await preferences.setBool(_hapticsKey, settings.hapticsEnabled);
-      await preferences.setBool(_shakeEnabledKey, settings.shakeEnabled);
-      await preferences.setInt(
-        _shakeSensitivityKey,
-        settings.shakeSensitivity.index,
-      );
       await preferences.setBool(_keepScreenAwakeKey, settings.keepScreenAwake);
       await preferences.setBool(
         _reduceAnimationsKey,

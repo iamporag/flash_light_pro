@@ -19,11 +19,6 @@ class FlashLightState extends Equatable {
     this.sequencePaused = false,
     this.appLanguage = AppLanguage.english,
     this.hapticsEnabled = true,
-    this.shakeEnabled = false,
-    this.shakeSensitivity = ShakeSensitivity.medium,
-    this.shakeMonitoringSupported = false,
-    this.shakeMonitoringActive = false,
-    this.shakeNotificationsEnabled = true,
     this.keepScreenAwake = true,
     this.reduceAnimations = false,
     this.backgroundTorchEnabled = true,
@@ -78,19 +73,6 @@ class FlashLightState extends Equatable {
 
   final AppLanguage appLanguage;
   final bool hapticsEnabled;
-  final bool shakeEnabled;
-  final ShakeSensitivity shakeSensitivity;
-
-  /// Android-only native accelerometer monitor. False on iOS and on Android
-  /// versions or devices without the foreground service or a sensor.
-  final bool shakeMonitoringSupported;
-
-  /// Whether the native shake service is running, including while the Flutter
-  /// UI is closed.
-  final bool shakeMonitoringActive;
-
-  /// Android 13+ notification permission for the monitoring notification.
-  final bool shakeNotificationsEnabled;
 
   final bool keepScreenAwake;
   final bool reduceAnimations;
@@ -140,11 +122,6 @@ class FlashLightState extends Equatable {
     bool? sequencePaused,
     AppLanguage? appLanguage,
     bool? hapticsEnabled,
-    bool? shakeEnabled,
-    ShakeSensitivity? shakeSensitivity,
-    bool? shakeMonitoringSupported,
-    bool? shakeMonitoringActive,
-    bool? shakeNotificationsEnabled,
     bool? keepScreenAwake,
     bool? reduceAnimations,
     bool? backgroundTorchEnabled,
@@ -184,14 +161,6 @@ class FlashLightState extends Equatable {
       sequencePaused: sequencePaused ?? this.sequencePaused,
       appLanguage: appLanguage ?? this.appLanguage,
       hapticsEnabled: hapticsEnabled ?? this.hapticsEnabled,
-      shakeEnabled: shakeEnabled ?? this.shakeEnabled,
-      shakeSensitivity: shakeSensitivity ?? this.shakeSensitivity,
-      shakeMonitoringSupported:
-          shakeMonitoringSupported ?? this.shakeMonitoringSupported,
-      shakeMonitoringActive:
-          shakeMonitoringActive ?? this.shakeMonitoringActive,
-      shakeNotificationsEnabled:
-          shakeNotificationsEnabled ?? this.shakeNotificationsEnabled,
       keepScreenAwake: keepScreenAwake ?? this.keepScreenAwake,
       reduceAnimations: reduceAnimations ?? this.reduceAnimations,
       backgroundTorchEnabled:
@@ -222,11 +191,6 @@ class FlashLightState extends Equatable {
     sequencePaused,
     appLanguage,
     hapticsEnabled,
-    shakeEnabled,
-    shakeSensitivity,
-    shakeMonitoringSupported,
-    shakeMonitoringActive,
-    shakeNotificationsEnabled,
     keepScreenAwake,
     reduceAnimations,
     backgroundTorchEnabled,

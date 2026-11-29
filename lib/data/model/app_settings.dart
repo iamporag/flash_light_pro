@@ -3,7 +3,6 @@ import 'package:flash_light_pro/core/config/feature_config.dart';
 
 import 'package:flash_light_pro/data/model/light_mode.dart';
 import 'package:flash_light_pro/data/model/lighting_defaults.dart';
-import 'package:flash_light_pro/data/model/shake_sensitivity.dart';
 import 'package:flash_light_pro/data/model/app_language.dart';
 
 class AppSettings extends Equatable {
@@ -16,8 +15,6 @@ class AppSettings extends Equatable {
     this.timerPresetMinutes,
     this.appLanguage = AppLanguage.english,
     this.hapticsEnabled = FeatureConfig.hapticsEnabledByDefault,
-    this.shakeEnabled = FeatureConfig.shakeEnabledByDefault,
-    this.shakeSensitivity = ShakeSensitivity.medium,
     this.keepScreenAwake = FeatureConfig.keepScreenAwakeByDefault,
     this.reduceAnimations = FeatureConfig.reduceAnimationsByDefault,
     this.backgroundTorchEnabled = FeatureConfig.backgroundTorchEnabledByDefault,
@@ -32,8 +29,6 @@ class AppSettings extends Equatable {
 
   final AppLanguage appLanguage;
   final bool hapticsEnabled;
-  final bool shakeEnabled;
-  final ShakeSensitivity shakeSensitivity;
   final bool keepScreenAwake;
   final bool reduceAnimations;
   final bool backgroundTorchEnabled;
@@ -47,8 +42,6 @@ class AppSettings extends Equatable {
     int? timerPresetMinutes,
     AppLanguage? appLanguage,
     bool? hapticsEnabled,
-    bool? shakeEnabled,
-    ShakeSensitivity? shakeSensitivity,
     bool? keepScreenAwake,
     bool? reduceAnimations,
     bool? backgroundTorchEnabled,
@@ -62,8 +55,6 @@ class AppSettings extends Equatable {
       timerPresetMinutes: timerPresetMinutes ?? this.timerPresetMinutes,
       appLanguage: appLanguage ?? this.appLanguage,
       hapticsEnabled: hapticsEnabled ?? this.hapticsEnabled,
-      shakeEnabled: shakeEnabled ?? this.shakeEnabled,
-      shakeSensitivity: shakeSensitivity ?? this.shakeSensitivity,
       keepScreenAwake: keepScreenAwake ?? this.keepScreenAwake,
       reduceAnimations: reduceAnimations ?? this.reduceAnimations,
       backgroundTorchEnabled:
@@ -81,8 +72,6 @@ class AppSettings extends Equatable {
     timerPresetMinutes,
     appLanguage,
     hapticsEnabled,
-    shakeEnabled,
-    shakeSensitivity,
     keepScreenAwake,
     reduceAnimations,
     backgroundTorchEnabled,

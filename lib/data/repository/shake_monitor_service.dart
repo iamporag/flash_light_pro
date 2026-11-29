@@ -3,8 +3,6 @@ import 'dart:async';
 import 'package:flash_light_pro/core/config/app_info.dart';
 import 'package:flutter/services.dart';
 
-import 'package:flash_light_pro/data/model/shake_sensitivity.dart';
-
 /// Native lifetime of the background shake-monitor foreground service.
 enum ShakeMonitorStatus { stopped, running, failed }
 
@@ -45,11 +43,10 @@ abstract interface class ShakeMonitorService {
 
   Future<bool> requestNotificationPermission();
 
-  /// Mirrors the user's choice, sensitivity, busy state, and haptics for the
-  /// native listener, which runs without a Flutter engine.
+  /// Mirrors the user's choice and busy state for the native listener, which
+  /// runs without a Flutter engine.
   Future<void> setPreference({
     required bool enabled,
-    required ShakeSensitivity sensitivity,
     required bool blocked,
     bool hapticsEnabled = true,
   });
@@ -161,7 +158,6 @@ class MethodChannelShakeMonitorService implements ShakeMonitorService {
   @override
   Future<void> setPreference({
     required bool enabled,
-    required ShakeSensitivity sensitivity,
     required bool blocked,
     bool hapticsEnabled = true,
   }) async {
@@ -169,7 +165,6 @@ class MethodChannelShakeMonitorService implements ShakeMonitorService {
       await _channel
           .invokeMethod<void>('setShakePreference', <String, Object?>{
             'enabled': enabled,
-            'sensitivity': sensitivity.index,
             'blocked': blocked,
             'haptics': hapticsEnabled,
           })
@@ -213,7 +208,6 @@ class UnsupportedShakeMonitorService implements ShakeMonitorService {
   @override
   Future<void> setPreference({
     required bool enabled,
-    required ShakeSensitivity sensitivity,
     required bool blocked,
     bool hapticsEnabled = true,
   }) async {}

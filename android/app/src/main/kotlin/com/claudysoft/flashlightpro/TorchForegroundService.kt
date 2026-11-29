@@ -115,13 +115,7 @@ class TorchForegroundService : Service(),
                     notificationError = result.error?.let(::messageFor)
                 }
             }
-            ACTION_TOGGLE_SHAKE -> {
-                TorchPreferences.setShakeEnabled(
-                    this,
-                    !TorchPreferences.shakeEnabled(this),
-                )
-                syncSensor()
-            }
+
             ACTION_START_SOS -> startPattern(TorchMode.SOS)
             ACTION_START_STROBE -> startPattern(TorchMode.STROBE)
             ACTION_STOP_MODE -> TorchPatternPlayer.stop(this)
@@ -491,7 +485,6 @@ class TorchForegroundService : Service(),
         val mode = TorchModeState.mode
         val patternActive = mode != TorchMode.OFF
         val flashlightOn = patternActive || snapshot.isOn
-        val shakeEnabled = TorchPreferences.shakeEnabled(this)
 
         fun serviceIntent(requestCode: Int, action: String): PendingIntent {
             return PendingIntent.getService(
@@ -517,12 +510,9 @@ class TorchForegroundService : Service(),
             snapshot = snapshot,
             mode = mode,
             paused = TorchModeState.paused,
-            shakeEnabled = shakeEnabled,
-            shakeMonitoring = listening,
             flashlightOn = flashlightOn,
             openIntent = openPendingIntent,
             flashlightIntent = flashlightIntent,
-            shakeIntent = serviceIntent(REQUEST_SHAKE, ACTION_TOGGLE_SHAKE),
             sosIntent = serviceIntent(
                 REQUEST_SOS,
                 if (mode == TorchMode.SOS) ACTION_STOP_MODE else ACTION_START_SOS,
@@ -566,10 +556,9 @@ class TorchForegroundService : Service(),
         const val NOTIFICATION_ID = 4101
         private const val REQUEST_OPEN = 1
         private const val REQUEST_FLASHLIGHT = 2
-        private const val REQUEST_SHAKE = 3
-        private const val REQUEST_SOS = 4
-        private const val REQUEST_STROBE = 5
-        private const val REQUEST_STOP = 6
+        private const val REQUEST_SOS = 3
+        private const val REQUEST_STROBE = 4
+        private const val REQUEST_STOP = 5
 
         private const val EXTRA_ENABLED = "enabled"
 
@@ -586,8 +575,6 @@ class TorchForegroundService : Service(),
             "com.claudysoft.flashlightpro.action.TOGGLE_TORCH"
         const val ACTION_SET_TORCH =
             "com.claudysoft.flashlightpro.action.SET_TORCH"
-        const val ACTION_TOGGLE_SHAKE =
-            "com.claudysoft.flashlightpro.action.TOGGLE_SHAKE"
         const val ACTION_START_SOS =
             "com.claudysoft.flashlightpro.action.START_SOS"
         const val ACTION_START_STROBE =

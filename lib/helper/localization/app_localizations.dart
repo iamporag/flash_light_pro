@@ -171,17 +171,9 @@ abstract class AppLocalizations {
   String get motionSection;
   String get haptics;
   String get hapticsSubtitle;
-  String get shakeToToggle;
-  String get shakeSubtitleOn;
-  String get shakeSubtitleOff;
-  String get shakeSensitivity;
-  String get sensitivityLow;
-  String get sensitivityMedium;
-  String get sensitivityHigh;
-  String get shakeMonitoringActive;
-  String get shakeMonitoringInactive;
-  String get shakeNotificationsOff;
-  String get shakeBackgroundUnsupported;
+  String get sensitivityLow => _t('sensitivityLow');
+  String get sensitivityMedium => _t('sensitivityMedium');
+  String get sensitivityHigh => _t('sensitivityHigh');
   String get keepScreenAwake;
   String get keepScreenAwakeSubtitle;
   String get backgroundSection;
@@ -751,24 +743,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get hapticsSubtitle => _t('hapticsSubtitle');
-
-  @override
-  String get shakeToToggle => _t('shakeToToggle');
-
-  @override
-  String get shakeSubtitleOn => _t('shakeSubtitleOn');
-
-  @override
-  String get shakeSubtitleOff => _t('shakeSubtitleOff');
-
-  @override
-  String get shakeSensitivity => _t('shakeSensitivity');
-
-  @override
-  String get sensitivityLow => _t('sensitivityLow');
-
-  @override
-  String get sensitivityMedium => _t('sensitivityMedium');
 
   @override
   String get sensitivityHigh => _t('sensitivityHigh');
@@ -1682,19 +1656,6 @@ class AppLocalizationsBn extends AppLocalizations {
   String get hapticsSubtitle => _t('hapticsSubtitle');
 
   @override
-  String get shakeToToggle => _t('shakeToToggle');
-
-  @override
-  String get shakeSubtitleOn => _t('shakeSubtitleOn');
-
-  @override
-  String get shakeSubtitleOff => _t('shakeSubtitleOff');
-
-  @override
-  String get shakeSensitivity => _t('shakeSensitivity');
-
-  @override
-  String get sensitivityLow => _t('sensitivityLow');
 
   @override
   String get sensitivityMedium => _t('sensitivityMedium');

@@ -21,19 +21,16 @@ internal object FlashlightNotification {
         snapshot: TorchSnapshot,
         mode: TorchMode,
         paused: Boolean,
-        shakeEnabled: Boolean,
-        shakeMonitoring: Boolean,
         flashlightOn: Boolean,
         openIntent: PendingIntent,
         flashlightIntent: PendingIntent,
-        shakeIntent: PendingIntent,
         sosIntent: PendingIntent,
         strobeIntent: PendingIntent,
         stopIntent: PendingIntent,
         error: String? = null,
     ): Notification {
         val patternActive = mode != TorchMode.OFF
-        val anyActive = flashlightOn || shakeEnabled || patternActive
+        val anyActive = flashlightOn || patternActive
 
         val title = when {
             !snapshot.available && !patternActive ->
@@ -47,7 +44,6 @@ internal object FlashlightNotification {
                 else R.string.notification_strobe_active,
             )
             flashlightOn -> context.getString(R.string.notification_torch_running)
-            shakeEnabled -> context.getString(R.string.notification_shake_ready)
             else -> context.getString(R.string.notification_torch_off)
         }
         val subtitle = when (mode) {
@@ -57,9 +53,6 @@ internal object FlashlightNotification {
             )
             TorchMode.OFF -> when {
                 flashlightOn -> context.getString(R.string.notification_background_on)
-                shakeEnabled -> context.getString(
-                    R.string.notification_shake_on_subtitle,
-                )
                 else -> context.getString(R.string.notification_background_off)
             }
         }
@@ -67,8 +60,7 @@ internal object FlashlightNotification {
             TorchMode.SOS -> context.getString(R.string.notification_mode_sos)
             TorchMode.STROBE -> context.getString(R.string.notification_mode_strobe)
             TorchMode.OFF -> context.getString(
-                if (shakeEnabled) R.string.notification_mode_shake
-                else R.string.notification_mode_background,
+                R.string.notification_mode_background,
             )
         }
         val chipText = context.getString(
@@ -135,21 +127,6 @@ internal object FlashlightNotification {
                 description = context.getString(
                     if (flashlightOn) R.string.notification_turn_off_description
                     else R.string.notification_turn_on_description,
-                ),
-            )
-            bindControl(
-                views = this,
-                context = context,
-                rootId = R.id.notification_control_shake,
-                labelId = R.id.notification_control_shake_label,
-                stateId = R.id.notification_control_shake_state,
-                iconId = R.id.notification_control_shake_icon,
-                active = shakeEnabled && shakeMonitoring,
-                label = context.getString(R.string.notification_control_shake),
-                state = if (shakeEnabled) on else off,
-                intent = shakeIntent,
-                description = context.getString(
-                    R.string.notification_control_shake_description,
                 ),
             )
             bindControl(

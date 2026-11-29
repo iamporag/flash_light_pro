@@ -27,11 +27,8 @@
     <string name="notification_status_active">সক্রিয়</string>
     <string name="notification_status_inactive">নিষ্ক্রিয়</string>
     <string name="notification_mode_background">ব্যাকগ্রাউন্ড নিয়ন্ত্রণ</string>
-    <string name="notification_mode_shake">ঝাঁকুনি মনিটরিং</string>
     <string name="notification_background_on">ব্যাকগ্রাউন্ডে চালু। অ্যাপ ছেড়ে গেলেও চালু থাকে।</string>
     <string name="notification_background_off">ব্যাকগ্রাউন্ড নিয়ন্ত্রণ প্রস্তুত।</string>
-    <string name="notification_shake_on_subtitle">ঝাঁকিয়ে টগল · ব্যাকগ্রাউন্ডে মনিটরিং সক্রিয় থাকে।</string>
-    <string name="notification_shake_off_subtitle">ঝাঁকিয়ে টগল · ব্যাকগ্রাউন্ডে মনিটরিং চলছে।</string>
     <string name="notification_turn_on">চালু করুন</string>
     <string name="notification_turn_on_description">ফ্ল্যাশলাইট চালু করুন</string>
     <string name="notification_turn_off">বন্ধ করুন</string>
@@ -45,16 +42,9 @@
     <string name="tile_state_description_off">ফ্ল্যাশলাইট বন্ধ আছে</string>
     <string name="tile_state_description_unavailable">ফ্ল্যাশলাইট উপলব্ধ নয়</string>
 
-    <string name="shake_channel_name">ঝাঁকুনি মনিটরিং</string>
-    <string name="shake_channel_description">ফোন ঝাঁকিয়ে ফ্ল্যাশলাইট চালু বা বন্ধ করার সুবিধা সক্রিয় রাখে।</string>
-    <string name="notification_shake_ready">ঝাঁকুনি প্রস্তুত</string>
-
-    <!-- Unified notification control panel. -->
     <string name="notification_control_flashlight">ফ্ল্যাশলাইট</string>
-    <string name="notification_control_shake">ঝাঁকুনি</string>
     <string name="notification_control_sos">এসওএস</string>
     <string name="notification_control_strobe">স্ট্রোব</string>
-    <string name="notification_control_shake_description">ঝাঁকুনি দিয়ে টগল চালু বা বন্ধ করুন</string>
     <string name="notification_control_sos_description">এসওএস সংকেত শুরু বা বন্ধ করুন</string>
     <string name="notification_control_strobe_description">স্ট্রোব শুরু বা বন্ধ করুন</string>
     <string name="notification_on">চালু</string>

@@ -5,8 +5,6 @@ import 'package:flash_light_pro/data/repository/torch_service.dart';
 import 'package:flash_light_pro/core/config/admob/admob_config.dart';
 import 'package:flash_light_pro/data/repository/sequence_player.dart';
 import 'package:flash_light_pro/data/repository/settings_repository.dart';
-import 'package:flash_light_pro/data/repository/shake_monitor_service.dart';
-import 'package:flash_light_pro/data/repository/shake_service.dart';
 import 'package:flash_light_pro/data/api/store_launcher.dart';
 import 'package:flash_light_pro/data/api/update_gateway.dart';
 import 'package:flash_light_pro/data/repository/update_policy_store.dart';
@@ -25,8 +23,6 @@ class FlashLightPro extends StatefulWidget {
     this.torchService,
     this.torchStateSource,
     this.backgroundTorchService,
-    this.shakeService,
-    this.shakeMonitorService,
     this.nativeControlsSource,
     this.deviceControls,
     this.settingsRepository,
@@ -43,8 +39,6 @@ class FlashLightPro extends StatefulWidget {
   final TorchService? torchService;
   final TorchStateSource? torchStateSource;
   final BackgroundTorchService? backgroundTorchService;
-  final ShakeService? shakeService;
-  final ShakeMonitorService? shakeMonitorService;
   final NativeControlsSource? nativeControlsSource;
   final DeviceControls? deviceControls;
   final SettingsRepository? settingsRepository;
@@ -74,8 +68,6 @@ class _FlashLightProState extends State<FlashLightPro> {
       torchService: widget.torchService,
       torchStateSource: widget.torchStateSource,
       backgroundTorchService: widget.backgroundTorchService,
-      shakeService: widget.shakeService,
-      shakeMonitorService: widget.shakeMonitorService,
       nativeControlsSource: widget.nativeControlsSource,
       deviceControls: widget.deviceControls,
       settingsRepository: widget.settingsRepository,
